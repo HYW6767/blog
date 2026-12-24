@@ -1,0 +1,572 @@
+---
+// 零依赖全局蓝图搜索弹窗（配合 /search-index.json 懒加载 + 内存缓存）
+---
+
+<div
+	id="schema-search-modal"
+	class="search-modal"
+	role="dialog"
+	aria-modal="true"
+	aria-label="全站搜索"
+	hidden
+	transition:persist="schema-search-modal"
+>
+	<div class="search-backdrop" data-search-close></div>
+	<div class="search-dialog">
+		<svg class="search-boil-frame" viewBox="0 0 100 100" preserveAspectRatio="none" overflow="visible" aria-hidden="true">
+			<polygon
+				points="2,0 100,0 100,96.5 98,100 0,100 0,3.5"
+				fill="none"
+				stroke="var(--boil-stroke)"
+				stroke-width="1.35"
+				vector-effect="non-scaling-stroke"
+			/>
+		</svg>
+		<div class="search-dialog-inner">
+			<div class="search-top">
+				<svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<circle cx="11" cy="11" r="7"></circle>
+					<path d="m20 20-3.5-3.5"></path>
+				</svg>
+				<input
+					id="schema-search-input"
+					class="search-input"
+					type="search"
+					placeholder="搜索文章、笔记、随想、项目、友链……"
+					autocomplete="off"
+					spellcheck="false"
+				/>
+				<button type="button" class="search-esc" data-search-close aria-label="关闭搜索">ESC</button>
+			</div>
+			<div class="search-body">
+				<div id="schema-search-meta" class="search-meta">SEARCH_SYS // READY</div>
+				<ul id="schema-search-results" class="search-results" role="listbox"></ul>
+			</div>
+			<div class="search-foot">
+				<span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
+				<span><kbd>Enter</kbd> 打开</span>
+				<span><kbd>ESC</kbd> 关闭</span>
+			</div>
+		</div>
+	</div>
+</div>
+
+<script is:inline>
+	(() => {
+		if (window.__schemaSearchBound) return;
+		window.__schemaSearchBound = true;
+
+		const CATEGORY_LABELS = {
+			notes: '笔记',
+			writing: '写作',
+			thoughts: '随想',
+			project: '项目',
+			friend: '友链',
+		};
+
+		let indexCache = null;
+		let loadingPromise = null;
+		let activeIdx = 0;
+		let currentResults = [];
+
+		const escapeHtml = (str) =>
+			String(str ?? '')
+				.replace(/&/g, '&amp;')
+				.replace(/</g, '&lt;')
+				.replace(/>/g, '&gt;')
+				.replace(/"/g, '&quot;')
+				.replace(/'/g, '&#39;');
+
+		const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+		const highlightText = (text, tokens) => {
+			const safe = escapeHtml(text);
+			if (!tokens.length) return safe;
+			const pattern = tokens.map(escapeRegex).sort((a, b) => b.length - a.length).join('|');
+			if (!pattern) return safe;
+			return safe.replace(new RegExp(`(${pattern})`, 'gi'), '<mark>$1</mark>');
+		};
+
+		const buildSnippet = (entry, tokens) => {
+			const body = entry.body || entry.description || '';
+			if (!tokens.length) return escapeHtml(entry.description || body.slice(0, 88));
+			const lowerBody = body.toLowerCase();
+			let hitPos = -1;
+			for (const tk of tokens) {
+				const idx = lowerBody.indexOf(tk);
+				if (idx !== -1 && (hitPos === -1 || idx < hitPos)) hitPos = idx;
+			}
+			if (hitPos === -1) {
+				return highlightText(entry.description || body.slice(0, 88), tokens);
+			}
+			const start = Math.max(0, hitPos - 26);
+			const end = Math.min(body.length, hitPos + 72);
+			const prefix = start > 0 ? '…' : '';
+			const suffix = end < body.length ? '…' : '';
+			return prefix + highlightText(body.slice(start, end), tokens) + suffix;
+		};
+
+		const loadIndex = async () => {
+			if (indexCache) return indexCache;
+			if (!loadingPromise) {
+				loadingPromise = fetch('/search-index.json')
+					.then((res) => {
+						if (!res.ok) throw new Error(`HTTP ${res.status}`);
+						return res.json();
+					})
+					.then((data) => {
+						indexCache = Array.isArray(data) ? data : [];
+						return indexCache;
+					})
+					.catch(() => {
+						loadingPromise = null;
+						return [];
+					});
+			}
+			return loadingPromise;
+		};
+
+		const scoreEntry = (entry, tokens) => {
+			const title = (entry.title || '').toLowerCase();
+			const tags = (entry.tags || []).join(' ').toLowerCase();
+			const desc = (entry.description || '').toLowerCase();
+			const body = (entry.body || '').toLowerCase();
+
+			let total = 0;
+			for (const tk of tokens) {
+				let matched = false;
+				if (title.includes(tk)) {
+					total += title.startsWith(tk) ? 24 : 16;
+					matched = true;
+				}
+				if (tags.includes(tk)) {
+					total += 10;
+					matched = true;
+				}
+				if (desc.includes(tk)) {
+					total += 6;
+					matched = true;
+				}
+				if (body.includes(tk)) {
+					total += 3;
+					matched = true;
+				}
+				if (!matched) return 0;
+			}
+			return total;
+		};
+
+		const getElements = () => ({
+			modal: document.getElementById('schema-search-modal'),
+			input: document.getElementById('schema-search-input'),
+			meta: document.getElementById('schema-search-meta'),
+			list: document.getElementById('schema-search-results'),
+		});
+
+		const renderResults = (query = '') => {
+			const { meta, list } = getElements();
+			if (!list || !meta) return;
+
+			const data = indexCache || [];
+			const trimmed = query.trim();
+			const tokens = trimmed
+				? trimmed
+						.toLowerCase()
+						.split(/\s+/)
+						.filter(Boolean)
+				: [];
+
+			if (!tokens.length) {
+				const posts = data.filter((item) => item.type === 'post').slice(0, 4);
+				currentResults = posts;
+				meta.textContent = `RECENT // 最新 ${posts.length} 篇`;
+			} else {
+				currentResults = data
+					.map((entry) => ({ entry, score: scoreEntry(entry, tokens) }))
+					.filter((item) => item.score > 0)
+					.sort((a, b) => b.score - a.score)
+					.slice(0, 12)
+					.map((item) => item.entry);
+				meta.textContent = `MATCHES // 共找到 ${currentResults.length} 条结果`;
+			}
+
+			activeIdx = 0;
+
+			if (!currentResults.length) {
+				list.innerHTML = `<li class="search-empty">未找到与「${escapeHtml(trimmed)}」匹配的内容</li>`;
+				return;
+			}
+
+			list.innerHTML = currentResults
+				.map((item, idx) => {
+					const label = CATEGORY_LABELS[item.category] || '文章';
+					const isExt = /^https?:\/\//.test(item.url);
+					const tagHtml = (item.tags || [])
+						.slice(0, 3)
+						.map((t) => `<span class="search-tag">#${highlightText(t, tokens)}</span>`)
+						.join('');
+					return `
+						<li>
+							<a
+								class="search-result ${idx === activeIdx ? 'is-selected' : ''}"
+								href="${escapeHtml(item.url)}"
+								data-result-idx="${idx}"
+								${isExt ? 'target="_blank" rel="noopener noreferrer"' : ''}
+							>
+								<div class="search-result-head">
+									<span class="search-cat" data-cat="${escapeHtml(item.category)}">${escapeHtml(label)}</span>
+									<span class="search-date">${escapeHtml(item.date || '')}</span>
+								</div>
+								<div class="search-result-title">${highlightText(item.title, tokens)}</div>
+								<div class="search-result-snippet">${buildSnippet(item, tokens)}</div>
+								${tagHtml ? `<div class="search-result-tags">${tagHtml}</div>` : ''}
+							</a>
+						</li>
+					`;
+				})
+				.join('');
+		};
+
+		const updateSelection = () => {
+			const { list } = getElements();
+			if (!list) return;
+			const items = list.querySelectorAll('.search-result');
+			items.forEach((el, idx) => {
+				const selected = idx === activeIdx;
+				el.classList.toggle('is-selected', selected);
+				if (selected) el.scrollIntoView({ block: 'nearest' });
+			});
+		};
+
+		const closeModal = () => {
+			const { modal } = getElements();
+			if (!modal || modal.hidden) return;
+			modal.hidden = true;
+			document.body.classList.remove('is-search-open');
+		};
+
+		const openModal = async () => {
+			const { modal, input, meta } = getElements();
+			if (!modal || !input) return;
+			modal.hidden = false;
+			document.body.classList.add('is-search-open');
+			input.focus();
+			input.select();
+
+			if (!indexCache && meta) {
+				meta.textContent = 'INDEXING // 加载检索索引…';
+			}
+			await loadIndex();
+			renderResults(input.value || '');
+		};
+
+		window.__openSchemaSearch = openModal;
+		window.__closeSchemaSearch = closeModal;
+
+		document.addEventListener('click', (e) => {
+			const target = e.target;
+			if (!(target instanceof Element)) return;
+			if (target.closest('[data-search-open]')) {
+				e.preventDefault();
+				openModal();
+				return;
+			}
+			if (target.closest('[data-search-close]')) {
+				closeModal();
+				return;
+			}
+			if (target.closest('.search-result')) {
+				closeModal();
+			}
+		});
+
+		document.addEventListener('input', (e) => {
+			const target = e.target;
+			if (target instanceof HTMLInputElement && target.id === 'schema-search-input') {
+				renderResults(target.value);
+			}
+		});
+
+		document.addEventListener('keydown', (e) => {
+			if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+				e.preventDefault();
+				const { modal } = getElements();
+				if (modal && !modal.hidden) {
+					closeModal();
+				} else {
+					openModal();
+				}
+				return;
+			}
+
+			const { modal, list } = getElements();
+			if (!modal || modal.hidden) return;
+
+			if (e.key === 'Escape') {
+				e.preventDefault();
+				closeModal();
+				return;
+			}
+
+			if (!currentResults.length) return;
+
+			if (e.key === 'ArrowDown') {
+				e.preventDefault();
+				activeIdx = (activeIdx + 1) % currentResults.length;
+				updateSelection();
+			} else if (e.key === 'ArrowUp') {
+				e.preventDefault();
+				activeIdx = (activeIdx - 1 + currentResults.length) % currentResults.length;
+				updateSelection();
+			} else if (e.key === 'Enter' && list) {
+				const selected = list.querySelector(`.search-result[data-result-idx="${activeIdx}"]`);
+				if (selected instanceof HTMLAnchorElement) {
+					e.preventDefault();
+					closeModal();
+					selected.click();
+				}
+			}
+		});
+
+		document.addEventListener('astro:after-swap', closeModal);
+	})();
+</script>
+
+<style>
+	:global(body.is-search-open) {
+		overflow: hidden;
+	}
+	.search-modal {
+		position: fixed;
+		inset: 0;
+		z-index: 900;
+		display: flex;
+		align-items: flex-start;
+		justify-content: center;
+		padding: 10vh 1rem 2rem;
+	}
+	.search-modal[hidden] {
+		display: none;
+	}
+	.search-backdrop {
+		position: absolute;
+		inset: 0;
+		background: rgba(5, 7, 12, 0.72);
+		backdrop-filter: blur(6px);
+	}
+	:global([data-theme='light']) .search-backdrop {
+		background: rgba(29, 25, 22, 0.42);
+	}
+	.search-dialog {
+		position: relative;
+		z-index: 1;
+		width: 620px;
+		max-width: 100%;
+		max-height: 76vh;
+		display: flex;
+		flex-direction: column;
+		box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55);
+	}
+	.search-boil-frame {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		z-index: 2;
+		pointer-events: none;
+		overflow: visible;
+		animation: lineBoil 420ms steps(1) infinite;
+		filter: drop-shadow(0 0 4px rgba(159, 176, 240, 0.25));
+	}
+	:global([data-theme='light']) .search-boil-frame {
+		filter: none;
+	}
+	.search-dialog-inner {
+		position: relative;
+		z-index: 1;
+		display: flex;
+		flex-direction: column;
+		max-height: 76vh;
+		background: var(--surface);
+		clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+	}
+	.search-top {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		padding: 0.9rem 1.1rem;
+		border-bottom: 1px solid var(--border);
+		background: var(--bg-deep);
+	}
+	.search-icon {
+		flex-shrink: 0;
+		color: var(--blueprint-light);
+	}
+	.search-input {
+		flex: 1;
+		min-width: 0;
+		border: none;
+		background: transparent;
+		color: var(--ink-title);
+		font-family: var(--font-sans);
+		font-size: 1rem;
+		outline: none;
+	}
+	.search-input::placeholder {
+		color: var(--ink-muted);
+	}
+	.search-esc {
+		flex-shrink: 0;
+		padding: 0.16rem 0.48rem;
+		border: 1px solid var(--border);
+		background: var(--surface-subtle);
+		color: var(--ink-muted);
+		font-family: var(--font-mono);
+		font-size: 0.7rem;
+		cursor: pointer;
+	}
+	.search-esc:hover {
+		border-color: var(--blueprint-light);
+		color: var(--ink-title);
+	}
+	.search-body {
+		flex: 1;
+		overflow-y: auto;
+		padding: 0.75rem 1rem 0.95rem;
+	}
+	.search-meta {
+		font-family: var(--font-mono);
+		font-size: 0.68rem;
+		letter-spacing: 0.14em;
+		color: var(--blueprint-light);
+		margin-bottom: 0.65rem;
+	}
+	.search-results {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.55rem;
+	}
+	.search-results :global(.search-empty) {
+		padding: 2rem 1rem;
+		text-align: center;
+		color: var(--ink-muted);
+		font-size: 0.92rem;
+	}
+	.search-results :global(.search-result) {
+		position: relative;
+		display: block;
+		padding: 0.78rem 0.95rem;
+		border: 1px solid var(--border);
+		background: var(--surface-subtle);
+		text-decoration: none;
+		transition: border-color 120ms ease-out, background-color 120ms ease-out;
+	}
+	.search-results :global(.search-result::before) {
+		content: '';
+		position: absolute;
+		inset: -1px;
+		border: 1px solid var(--boil-stroke);
+		pointer-events: none;
+		opacity: 0;
+		transition: opacity 120ms ease-out;
+	}
+	.search-results :global(.search-result:hover),
+	.search-results :global(.search-result.is-selected) {
+		border-color: transparent;
+		background: var(--accent-soft);
+	}
+	.search-results :global(.search-result:hover::before),
+	.search-results :global(.search-result.is-selected::before) {
+		opacity: 1;
+		animation: lineBoil 390ms steps(1) infinite;
+	}
+	.search-results :global(.search-result-head) {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+		margin-bottom: 0.3rem;
+		font-family: var(--font-mono);
+		font-size: 0.68rem;
+	}
+	.search-results :global(.search-cat) {
+		padding: 0.05rem 0.4rem;
+		border: 1px solid var(--border);
+		color: var(--blueprint-light);
+		background: rgba(63, 90, 224, 0.14);
+	}
+	.search-results :global(.search-cat[data-cat='project']) {
+		color: var(--gold);
+		border-color: var(--gold);
+		background: var(--gold-soft);
+	}
+	.search-results :global(.search-cat[data-cat='friend']) {
+		color: var(--mint);
+		border-color: var(--mint);
+		background: var(--mint-soft);
+	}
+	.search-results :global(.search-date) {
+		color: var(--ink-muted);
+	}
+	.search-results :global(.search-result-title) {
+		font-family: var(--font-serif);
+		font-size: 1.04rem;
+		font-weight: 700;
+		color: var(--ink-title);
+		margin-bottom: 0.22rem;
+	}
+	.search-results :global(.search-result.is-selected .search-result-title) {
+		color: var(--amber);
+	}
+	.search-results :global(.search-result-snippet) {
+		font-size: 0.84rem;
+		line-height: 1.5;
+		color: var(--ink-body);
+	}
+	.search-results :global(.search-result-tags) {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.35rem;
+		margin-top: 0.4rem;
+	}
+	.search-results :global(.search-tag) {
+		font-family: var(--font-mono);
+		font-size: 0.68rem;
+		color: var(--ink-muted);
+	}
+	.search-results :global(mark) {
+		background: rgba(242, 153, 58, 0.28);
+		color: var(--amber);
+		padding: 0 2px;
+	}
+	.search-foot {
+		display: flex;
+		align-items: center;
+		gap: 1.15rem;
+		padding: 0.55rem 1.1rem;
+		border-top: 1px dashed var(--border);
+		font-family: var(--font-mono);
+		font-size: 0.68rem;
+		color: var(--ink-muted);
+		background: var(--bg-deep);
+	}
+	.search-foot kbd {
+		display: inline-block;
+		padding: 0.04rem 0.32rem;
+		margin-right: 0.2rem;
+		border: 1px solid var(--border);
+		background: var(--surface-subtle);
+		color: var(--ink-title);
+		font-family: var(--font-mono);
+		font-size: 0.66rem;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.search-boil-frame,
+		.search-results :global(.search-result::before) {
+			animation: none !important;
+		}
+	}
+</style>

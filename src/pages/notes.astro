@@ -1,0 +1,136 @@
+---
+import { getCollection } from 'astro:content';
+import BaseHead from '../components/BaseHead.astro';
+import Footer from '../components/Footer.astro';
+import FormattedDate from '../components/FormattedDate.astro';
+import Header from '../components/Header.astro';
+import NodeMarker from '../components/NodeMarker.astro';
+import PackNumberBadge from '../components/PackNumberBadge.astro';
+import { SITE_TITLE } from '../consts';
+import { getNodeLabel, inferNodeKind } from '../utils/nodeKind';
+
+const posts = (await getCollection('blog'))
+	.filter((post) => post.data.category === 'notes')
+	.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+---
+
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<BaseHead title={`笔记 | ${SITE_TITLE}`} description="结构化学习笔记、速查与教程归档" />
+		<style>
+			.cat-tabs {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.5rem;
+				margin: 1.25rem 0 0;
+			}
+			.cat-tab {
+				padding: 0.3rem 0.8rem;
+				font-family: var(--font-mono);
+				font-size: 0.78rem;
+				letter-spacing: 0.06em;
+				text-decoration: none;
+				border: 1px solid var(--border);
+				color: var(--ink-muted);
+				background: var(--surface);
+				transition: border-color 140ms ease-out, color 140ms ease-out, background-color 140ms ease-out;
+			}
+			.cat-tab:hover {
+				border-color: var(--blueprint-light);
+				color: var(--ink-title);
+			}
+			.cat-tab.is-current {
+				background: rgba(63, 90, 224, 0.22);
+				border-color: rgba(143, 166, 255, 0.65);
+				color: var(--blueprint-light);
+			}
+			.pack-header-row {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 0.75rem;
+				margin-bottom: 0.55rem;
+				padding-bottom: 0.45rem;
+				border-bottom: 1px dashed var(--border);
+			}
+			.pack-header-left {
+				display: flex;
+				align-items: center;
+				gap: 0.6rem;
+				min-width: 0;
+			}
+			.pack-header-meta {
+				display: flex;
+				flex-direction: column;
+				align-items: flex-end;
+				gap: 0.12rem;
+				font-family: var(--font-mono);
+				font-size: 0.74rem;
+				letter-spacing: 0.08em;
+				color: var(--ink-muted);
+				white-space: nowrap;
+			}
+		</style>
+	</head>
+	<body>
+		<Header />
+		<main>
+			<div class="page-header">
+				<div class="schema-kicker">
+					<span class="dot" aria-hidden="true"></span>
+					<span>CATEGORY // NOTES · {String(posts.length).padStart(2, '0')}</span>
+				</div>
+				<h1>笔记</h1>
+				<p>共 {posts.length} 篇技术速查、教程与学习笔记。</p>
+				<nav class="cat-tabs" aria-label="内容分类筛选">
+					<a class="cat-tab" href="/blog">全部</a>
+					<a class="cat-tab is-current" href="/notes">笔记</a>
+					<a class="cat-tab" href="/writing">写作</a>
+					<a class="cat-tab" href="/thoughts">随想</a>
+				</nav>
+			</div>
+
+			<section class="schema-section-frame">
+				<div class="schema-ghost-title" aria-hidden="true">Notes</div>
+				<ul class="schema-node-list">
+					{posts.map((post, idx) => {
+						const kind = inferNodeKind(post.data.tags);
+						return (
+							<li class="schema-node-item" style={`--i: ${idx}`}>
+								<NodeMarker kind={kind} size={18} />
+								<article class="schema-panel pack-card">
+									<div class="pack-ink-sides" aria-hidden="true"></div>
+									<div class="pack-black-fill" aria-hidden="true"></div>
+									<div class="pack-header-row">
+										<div class="pack-header-left">
+											<PackNumberBadge value={posts.length - idx} />
+											<h2 class="node-title" style="margin: 0;">
+												<a href={`/blog/${post.id}/`}>{post.data.title}</a>
+											</h2>
+										</div>
+										<div class="pack-header-meta">
+											<span class="node-type-badge" style="margin: 0;">{getNodeLabel(kind)}</span>
+											<FormattedDate date={post.data.pubDate} />
+										</div>
+									</div>
+									<p class="node-desc">{post.data.description}</p>
+									{post.data.tags.length > 0 && (
+										<ul class="tag-list">
+											{post.data.tags.map((tag) => (
+												<li>
+													<a class="tag-pill" href={`/tags/${encodeURIComponent(tag)}/`}>#{tag}</a>
+												</li>
+											))}
+										</ul>
+									)}
+								</article>
+							</li>
+						);
+					})}
+				</ul>
+			</section>
+		</main>
+		<Footer />
+	</body>
+</html>

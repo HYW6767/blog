@@ -1,0 +1,81 @@
+---
+import { Image } from 'astro:assets';
+import avatarImg from '../assets/avatar.jpg';
+import { SITE_AUTHOR, SITE_DESCRIPTION } from '../consts';
+import Layout from '../layouts/BlogPost.astro';
+---
+
+<Layout
+	title="关于我"
+	description={`关于本博客与作者 ${SITE_AUTHOR} 的简单介绍`}
+	pubDate={new Date('2026-12-24')}
+>
+	<div class="about-author-card">
+		<div class="about-avatar-ring">
+			<Image src={avatarImg} alt={`${SITE_AUTHOR} 的头像`} width={144} height={144} class="about-avatar-img" />
+		</div>
+		<div class="about-author-meta">
+			<div class="about-author-name">{SITE_AUTHOR}</div>
+			<p class="about-author-desc">{SITE_DESCRIPTION}</p>
+		</div>
+	</div>
+
+	<p>
+		你好，我是 <strong>{SITE_AUTHOR}</strong>！这是我使用 <strong>Astro</strong> 搭建的个人博客，用来记录日常思考、技术学习笔记与生活随笔。
+	</p>
+
+	<h2>关于这个站点</h2>
+	<ul>
+		<li>基于 Astro 静态站点生成器构建，加载迅速、零多余客户端 JS。</li>
+		<li>文章全部使用 Markdown / MDX 编写，存放在 <code>src/content/blog/</code> 目录中。</li>
+		<li>支持标签归档、深色/浅色主题切换、RSS 订阅和自动生成站点地图。</li>
+	</ul>
+
+	<h2>联系我</h2>
+	<p>
+		你可以在这里填写你的个人邮箱、GitHub 主页或其他社交链接，方便读者与你交流。
+	</p>
+</Layout>
+
+<style>
+	.about-author-card {
+		display: flex;
+		align-items: center;
+		gap: 1.15rem;
+		padding: 1rem 1.2rem;
+		margin-bottom: 1.5rem;
+		border: 1px dashed var(--border);
+		background: var(--surface-subtle);
+	}
+	.about-avatar-ring {
+		flex-shrink: 0;
+		width: 72px;
+		height: 72px;
+		border-radius: 50%;
+		border: 1.5px solid var(--silver-bright);
+		padding: 3px;
+		background: var(--bg-deep);
+		box-shadow: 0 0 0 1px var(--inner-frame), 0 0 12px rgba(30, 59, 255, 0.22);
+		overflow: hidden;
+	}
+	.about-avatar-img {
+		width: 100%;
+		height: 100%;
+		border-radius: 50%;
+		object-fit: cover;
+		object-position: center 45%;
+		display: block;
+	}
+	.about-author-name {
+		font-family: var(--font-serif);
+		font-size: 1.25rem;
+		font-weight: 700;
+		color: var(--ink-title);
+		margin-bottom: 0.2rem;
+	}
+	.about-author-desc {
+		margin: 0 !important;
+		font-size: 0.92rem;
+		color: var(--ink-muted);
+	}
+</style>

@@ -1,0 +1,176 @@
+---
+interface Props {
+	variant?: 'hero' | 'nav';
+}
+
+const { variant = 'hero' } = Astro.props;
+const isHero = variant === 'hero';
+const patternId = `schema-wm-grid-${variant}`;
+const glowId = `schema-wm-glow-${variant}`;
+const textShadowId = `schema-wm-shadow-${variant}`;
+---
+
+{isHero ? (
+	<span class="schema-wm schema-wm--hero" role="img" aria-label="HYW's Schema Log — 图式档案 个人博客">
+		<svg viewBox="0 0 400 112" width="400" height="112" fill="none" overflow="visible" aria-hidden="true">
+			<defs>
+				<pattern id={patternId} width="10" height="10" patternUnits="userSpaceOnUse">
+					<rect width="10" height="10" fill="#3550AB" />
+					<rect width="5" height="5" fill="#2E479B" opacity="0.55" />
+					<path d="M10 0H0v10" fill="none" stroke="rgba(235, 243, 255, 0.58)" stroke-width="0.85" />
+					<line x1="0" y1="5" x2="2" y2="5" stroke="rgba(235, 243, 255, 0.35)" stroke-width="0.6" />
+					<circle cx="0" cy="0" r="0.7" fill="rgba(255, 255, 255, 0.55)" />
+				</pattern>
+				<filter id={textShadowId} x="-15%" y="-25%" width="130%" height="150%">
+					<feDropShadow dx="0" dy="2" stdDeviation="2.8" flood-color="#2845FF" flood-opacity="0.45" />
+				</filter>
+				<filter id={glowId} x="-35%" y="-35%" width="170%" height="170%">
+					<feDropShadow dx="0" dy="0" stdDeviation="3.2" flood-color="#5874FF" flood-opacity="0.85" />
+				</filter>
+			</defs>
+
+			<!-- 上方图签副标：图式档案 ━━━━ 个人博客（发光双层蓝图细线） -->
+			<g class="wm-kicker">
+				<text x="16" y="21" font-size="11.5" font-weight="600" letter-spacing="3.2" fill="currentColor">图式档案</text>
+				<line x1="90" y1="15.5" x2="244" y2="15.5" stroke="#7E9BFF" stroke-width="1" opacity="0.88" />
+				<line x1="90" y1="18.5" x2="244" y2="18.5" stroke="currentColor" stroke-width="0.6" opacity="0.55" />
+				<text x="252" y="21" font-size="11.5" font-weight="600" letter-spacing="3.2" fill="currentColor">个人博客</text>
+			</g>
+
+			<!-- 建筑制图延伸辅助线（高存在感标尺 + 垂直线 + 十字准星刻度点） -->
+			<g class="wm-guides" stroke="currentColor" stroke-width="0.85" opacity="0.62">
+				<line x1="-2" y1="34" x2="386" y2="34" />
+				<line x1="4" y1="54" x2="380" y2="54" stroke-dasharray="4 3" />
+				<line x1="-2" y1="84" x2="390" y2="84" />
+				<line x1="16" y1="26" x2="16" y2="98" />
+				<line x1="138" y1="28" x2="138" y2="96" stroke-dasharray="2 3" />
+				<line x1="258" y1="28" x2="258" y2="96" stroke-dasharray="2 3" />
+				<line x1="358" y1="26" x2="358" y2="98" />
+				<!-- 十字准星刻度点 -->
+				<path d="M11 34h10M16 29v10M133 54h10M138 49v10M253 84h10M258 79v10M353 34h10M358 29v10M353 84h10M358 79v10" stroke-width="1.2" opacity="0.95" />
+			</g>
+
+			<!-- 主字标：明快钴蓝工程方格网填充 + 加厚 4.2px 纯白外描边 -->
+			<text
+				x="16"
+				y="81"
+				class="wm-main-text"
+				font-size="45"
+				font-weight="900"
+				letter-spacing="-0.6"
+				fill={`url(#${patternId})`}
+				stroke="#F4F6FC"
+				stroke-width="4.2"
+				stroke-linejoin="round"
+				filter={`url(#${textShadowId})`}
+			>HYW's Schema</text>
+
+			<!-- 右上角倾斜手写角标：Log（提亮描边与冷蓝辉光） -->
+			<g transform="translate(344, 33) rotate(-12)" filter={`url(#${glowId})`}>
+				<text
+					x="0"
+					y="0"
+					class="wm-script-log"
+					font-size="27"
+					font-weight="800"
+					fill="#101D54"
+					stroke="#DCE6FF"
+					stroke-width="1.6"
+					stroke-linejoin="round"
+				>Log</text>
+			</g>
+		</svg>
+	</span>
+) : (
+	<span class="schema-wm schema-wm--nav" aria-hidden="true">
+		<svg viewBox="0 0 226 42" width="224" height="41" fill="none" overflow="visible">
+			<defs>
+				<pattern id={patternId} width="7" height="7" patternUnits="userSpaceOnUse">
+					<rect width="7" height="7" fill="#3550AB" />
+					<path d="M7 0H0v7" fill="none" stroke="rgba(235, 243, 255, 0.58)" stroke-width="0.7" />
+				</pattern>
+			</defs>
+			<g class="wm-guides" stroke="currentColor" stroke-width="0.6" opacity="0.45">
+				<line x1="0" y1="8" x2="218" y2="8" />
+				<line x1="0" y1="31" x2="218" y2="31" />
+			</g>
+			<text
+				x="2"
+				y="29"
+				class="wm-main-text"
+				font-size="25"
+				font-weight="900"
+				letter-spacing="-0.4"
+				fill={`url(#${patternId})`}
+				stroke="#F4F6FC"
+				stroke-width="2.6"
+				stroke-linejoin="round"
+			>HYW's Schema</text>
+			<g transform="translate(188, 14) rotate(-12)">
+				<text
+					x="0"
+					y="0"
+					class="wm-script-log"
+					font-size="14"
+					font-weight="800"
+					fill="#101D54"
+					stroke="#DCE6FF"
+					stroke-width="1.1"
+					stroke-linejoin="round"
+				>Log</text>
+			</g>
+		</svg>
+	</span>
+)}
+
+<style>
+	.schema-wm {
+		display: inline-flex;
+		align-items: center;
+		max-width: 100%;
+		color: #a9bcff;
+	}
+	:global([data-theme='light']) .schema-wm {
+		color: #241f1b;
+	}
+	.schema-wm--hero {
+		display: block;
+		width: 100%;
+	}
+	.schema-wm--hero svg {
+		width: 100%;
+		height: auto;
+	}
+	.schema-wm svg {
+		display: block;
+		max-width: 100%;
+		height: auto;
+	}
+	.wm-main-text {
+		font-family: 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
+		paint-order: stroke fill;
+	}
+	.wm-kicker text {
+		font-family: var(--font-mono);
+		font-weight: 600;
+	}
+	.wm-script-log {
+		font-family: 'Segoe Script', 'Brush Script MT', 'Comic Sans MS', Georgia, serif;
+		font-style: italic;
+		paint-order: stroke fill;
+	}
+	.schema-wm:hover .wm-guides {
+		animation: lineBoil 420ms steps(1) infinite;
+	}
+	@media (max-width: 760px) {
+		.schema-wm--nav svg {
+			width: 164px;
+			height: auto;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.schema-wm:hover .wm-guides {
+			animation: none !important;
+		}
+	}
+</style>

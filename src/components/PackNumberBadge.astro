@@ -1,0 +1,73 @@
+---
+interface Props {
+	value: string | number;
+}
+
+const { value } = Astro.props;
+const display = String(value);
+const patternId = `diamond-grid-${display.replace(/[^a-zA-Z0-9]/g, '') || 'x'}`;
+---
+
+<span class="pack-badge" aria-label={`编号 ${display}`}>
+	<svg class="pack-badge-svg" viewBox="0 0 64 52" width="50" height="40" fill="none" aria-hidden="true">
+		<defs>
+			<pattern id={patternId} width="5" height="5" patternUnits="userSpaceOnUse">
+				<path d="M5 0H0v5" fill="none" stroke="rgba(235, 240, 255, 0.24)" stroke-width="0.6" />
+			</pattern>
+		</defs>
+		<!-- 顶部放射刻度短线 -->
+		<g stroke="currentColor" stroke-width="0.9" opacity="0.55">
+			<line x1="32" y1="1" x2="32" y2="6" />
+			<line x1="25" y1="2" x2="27" y2="7" />
+			<line x1="39" y1="2" x2="37" y2="7" />
+			<line x1="18" y1="5" x2="21.5" y2="9" />
+			<line x1="46" y1="5" x2="42.5" y2="9" />
+			<line x1="12" y1="10" x2="16.5" y2="13" />
+			<line x1="52" y1="10" x2="47.5" y2="13" />
+		</g>
+		<!-- 带细方格网的 45° 菱形 -->
+		<polygon points="32,7 51,26 32,45 13,26" fill={`url(#${patternId})`} stroke="currentColor" stroke-width="1" opacity="0.72" />
+		<polygon points="32,11 47,26 32,41 17,26" stroke="currentColor" stroke-width="0.6" opacity="0.4" />
+		<!-- 左右尖括号 < > -->
+		<polyline points="11,21 6,26 11,31" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
+		<polyline points="53,21 58,26 53,31" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
+	</svg>
+	<span class="pack-badge-num">{display}</span>
+</span>
+
+<style>
+	.pack-badge {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 50px;
+		height: 40px;
+		flex-shrink: 0;
+		color: rgba(226, 232, 240, 0.72);
+	}
+	:global([data-theme='light']) .pack-badge {
+		color: rgba(29, 25, 22, 0.55);
+	}
+	.pack-badge-svg {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+	}
+	.pack-badge-num {
+		position: relative;
+		z-index: 1;
+		font-family: var(--font-mono);
+		font-size: 1.08rem;
+		font-weight: 800;
+		line-height: 1;
+		color: #2b4eff;
+		text-shadow: 0 0 8px rgba(43, 78, 255, 0.45);
+		transform: translateY(1px);
+	}
+	:global([data-theme='light']) .pack-badge-num {
+		color: #1632e0;
+		text-shadow: none;
+	}
+</style>

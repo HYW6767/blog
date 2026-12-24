@@ -1,0 +1,293 @@
+---
+interface Props {
+	coreValue: string | number;
+	label: string;
+	subValue: string | number;
+}
+
+const { coreValue, label, subValue } = Astro.props;
+---
+
+<div class="octa-stat">
+	<button
+		type="button"
+		class="octa-die"
+		title="点击投掷图式骰子"
+		aria-label="点击投掷图式骰子"
+	>
+		<svg viewBox="0 0 88 96" width="84" height="92" fill="none" overflow="visible" aria-hidden="true">
+			<!-- 底部宝蓝折边阴影 -->
+			<polygon points="44,89 8,60 44,94 80,60" fill="#1E3BFF" opacity="0.55" />
+			<!-- 纯黑实体外轮廓 -->
+			<polygon points="44,4 82,38 44,90 6,38" fill="#07080D" />
+			<!-- 独立棱线层：仅线条应用 lineBoil 手绘抖动，底面与数字保持锐利 -->
+			<g class="octa-wireframe">
+				<!-- 背面透视虚线棱 -->
+				<line x1="44" y1="4" x2="44" y2="90" stroke="rgba(235, 240, 255, 0.24)" stroke-width="0.9" stroke-dasharray="3 3" />
+				<line x1="6" y1="38" x2="82" y2="38" stroke="rgba(235, 240, 255, 0.28)" stroke-width="0.9" />
+				<!-- 前景锐利白棱线（3D 正八面体透视） -->
+				<polygon points="44,4 82,38 44,90 6,38" stroke="#F4F6FC" stroke-width="1.5" stroke-linejoin="round" />
+				<polygon points="44,4 64,62 24,62" stroke="#F4F6FC" stroke-width="1.35" stroke-linejoin="round" />
+				<line x1="6" y1="38" x2="24" y2="62" stroke="#F4F6FC" stroke-width="1.2" />
+				<line x1="82" y1="38" x2="64" y2="62" stroke="#F4F6FC" stroke-width="1.2" />
+				<line x1="24" y1="62" x2="44" y2="90" stroke="#F4F6FC" stroke-width="1.1" opacity="0.72" />
+				<line x1="64" y1="62" x2="44" y2="90" stroke="#F4F6FC" stroke-width="1.1" opacity="0.72" />
+				<!-- 底部一抹宝蓝折边描线 -->
+				<polyline points="8,62 44,92 80,62" stroke="#4D68FF" stroke-width="1.4" opacity="0.85" />
+			</g>
+		</svg>
+		<span class="octa-core-val">{coreValue}</span>
+	</button>
+
+	<div class="octa-ticket">
+		<span class="octa-ticket-border" aria-hidden="true"></span>
+		<span class="octa-ticket-label">{label}</span>
+		<span class="octa-ticket-val">{subValue}</span>
+	</div>
+</div>
+
+<script is:inline>
+	(() => {
+		const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const bindOctaDice = () => {
+			document.querySelectorAll('.octa-stat').forEach((container) => {
+				if (container.dataset.diceBound === '1') return;
+				container.dataset.diceBound = '1';
+
+				const die = container.querySelector('.octa-die');
+				const valEl = container.querySelector('.octa-core-val');
+				const ticket = container.querySelector('.octa-ticket');
+				if (!die || !valEl) return;
+
+				let rolling = false;
+				let lastValue = Number.parseInt((valEl.textContent || '').trim(), 10);
+				if (!(lastValue >= 1 && lastValue <= 6)) lastValue = 0;
+
+				const pickNext = () => {
+					const candidates = [1, 2, 3, 4, 5, 6].filter((n) => n !== lastValue);
+					return candidates[Math.floor(Math.random() * candidates.length)];
+				};
+
+				const triggerPulse = () => {
+					if (!ticket || reduceMotion()) return;
+					ticket.classList.remove('is-pulsing');
+					void ticket.offsetWidth;
+					ticket.classList.add('is-pulsing');
+					window.setTimeout(() => ticket.classList.remove('is-pulsing'), 340);
+				};
+
+				die.addEventListener('click', () => {
+					if (rolling) return;
+					const target = pickNext();
+
+					if (reduceMotion()) {
+						lastValue = target;
+						valEl.textContent = String(target);
+						return;
+					}
+
+					rolling = true;
+					die.classList.add('is-rolling');
+
+					const stepMs = 65;
+					const totalMs = 520;
+					const steps = Math.floor(totalMs / stepMs);
+					let count = 0;
+
+					const timer = window.setInterval(() => {
+						count += 1;
+						if (count >= steps) {
+							window.clearInterval(timer);
+							lastValue = target;
+							valEl.textContent = String(target);
+							die.classList.remove('is-rolling');
+							rolling = false;
+							triggerPulse();
+						} else {
+							const rollVal = ((count + target) % 6) + 1;
+							valEl.textContent = String(rollVal);
+						}
+					}, stepMs);
+				});
+			});
+		};
+
+		bindOctaDice();
+		if (!window.__schemaDicePageLoadBound) {
+			window.__schemaDicePageLoadBound = true;
+			document.addEventListener('astro:page-load', bindOctaDice);
+		}
+	})();
+</script>
+
+<style>
+	.octa-stat {
+		display: inline-flex;
+		align-items: center;
+		position: relative;
+		width: 100%;
+		max-width: 240px;
+	}
+	.octa-die {
+		position: relative;
+		z-index: 2;
+		width: 78px;
+		height: 86px;
+		flex-shrink: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		background: none;
+		border: none;
+		padding: 0;
+		cursor: pointer;
+		filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55));
+		transition: transform 160ms var(--ease-schema), filter 160ms var(--ease-schema);
+	}
+	.octa-die:hover {
+		transform: scale(1.05);
+		filter: drop-shadow(0 0 12px rgba(78, 108, 255, 0.62)) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55));
+	}
+	.octa-die:active {
+		transform: scale(0.96);
+	}
+	.octa-die:focus-visible {
+		outline: 1.5px dashed #b7c6ff;
+		outline-offset: 2px;
+	}
+	.octa-die svg {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+	}
+	.octa-wireframe {
+		animation: lineBoil 420ms steps(1) infinite;
+	}
+	.octa-die:hover .octa-wireframe,
+	.octa-die.is-rolling .octa-wireframe {
+		animation-duration: 260ms;
+	}
+	.octa-core-val {
+		position: relative;
+		z-index: 1;
+		font-family: var(--font-mono);
+		font-size: 1.55rem;
+		font-weight: 800;
+		line-height: 1;
+		color: #b7c6ff;
+		text-shadow: 0 0 10px rgba(78, 108, 255, 0.78);
+		transform: translateY(-2px);
+	}
+	@keyframes octaRollShake {
+		0%, 100% {
+			transform: translate(0, 0) rotate(0deg);
+		}
+		20% {
+			transform: translate(-1.5px, 1px) rotate(-2deg);
+		}
+		40% {
+			transform: translate(1.5px, -1px) rotate(2deg);
+		}
+		60% {
+			transform: translate(-1px, -1.5px) rotate(-1.5deg);
+		}
+		80% {
+			transform: translate(1px, 1px) rotate(1.5deg);
+		}
+	}
+	@keyframes octaDigitFlash {
+		0%, 100% {
+			opacity: 1;
+		}
+		50% {
+			opacity: 0.45;
+		}
+	}
+	.octa-die.is-rolling {
+		animation: octaRollShake 130ms steps(2) infinite;
+	}
+	.octa-die.is-rolling .octa-core-val {
+		animation: octaDigitFlash 130ms steps(2) infinite;
+		color: #ffffff;
+	}
+	.octa-ticket {
+		position: relative;
+		margin-left: -24px;
+		padding: 0.45rem 0.95rem 0.45rem 2.15rem;
+		background-color: #5b6ff2;
+		color: #eef1f7;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.65rem;
+		flex: 1;
+		min-height: 54px;
+		clip-path: polygon(
+			0 0,
+			calc(100% - 7px) 0,
+			100% 7px,
+			100% calc(100% - 7px),
+			calc(100% - 7px) 100%,
+			0 100%
+		);
+		box-shadow: inset 0 0 0 2px #f4f6fc;
+		transition: box-shadow 180ms ease-out, filter 180ms ease-out;
+	}
+	.octa-ticket.is-pulsing {
+		box-shadow:
+			inset 0 0 0 2px #ffffff,
+			0 0 14px rgba(143, 166, 255, 0.85);
+		filter: brightness(1.14);
+	}
+	/* 右侧内凹圆切角模拟票据缺口 */
+	.octa-ticket::before,
+	.octa-ticket::after {
+		content: '';
+		position: absolute;
+		right: -5px;
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+		background-color: var(--bg-deep);
+		border: 1.5px solid #f4f6fc;
+	}
+	.octa-ticket::before {
+		top: -5px;
+	}
+	.octa-ticket::after {
+		bottom: -5px;
+	}
+	.octa-ticket-border {
+		position: absolute;
+		inset: 2px;
+		border: 1px solid rgba(255, 255, 255, 0.55);
+		pointer-events: none;
+	}
+	.octa-ticket-label {
+		font-family: var(--font-mono);
+		font-size: 0.7rem;
+		line-height: 1.25;
+		letter-spacing: 0.06em;
+		color: rgba(255, 255, 255, 0.92);
+	}
+	.octa-ticket-val {
+		font-family: var(--font-mono);
+		font-size: 1.45rem;
+		font-weight: 800;
+		line-height: 1;
+		color: #ffffff;
+		text-shadow: 0 2px 0 rgba(12, 18, 60, 0.45);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.octa-die,
+		.octa-wireframe,
+		.octa-die.is-rolling,
+		.octa-die.is-rolling .octa-core-val,
+		.octa-ticket {
+			animation: none !important;
+			transition: none !important;
+		}
+	}
+</style>

@@ -1,0 +1,162 @@
+---
+import { getCollection } from 'astro:content';
+import BaseHead from '../components/BaseHead.astro';
+import Footer from '../components/Footer.astro';
+import FormattedDate from '../components/FormattedDate.astro';
+import Header from '../components/Header.astro';
+import { SITE_TITLE } from '../consts';
+
+const posts = (await getCollection('blog'))
+	.filter((post) => post.data.category === 'thoughts')
+	.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+---
+
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<BaseHead title={`随想 | ${SITE_TITLE}`} description="轻盈的短想法、日常记录与灵感碎片" />
+		<style>
+			.cat-tabs {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.5rem;
+				margin: 1.25rem 0 0;
+			}
+			.cat-tab {
+				padding: 0.3rem 0.8rem;
+				font-family: var(--font-mono);
+				font-size: 0.78rem;
+				letter-spacing: 0.06em;
+				text-decoration: none;
+				border: 1px solid var(--border);
+				color: var(--ink-muted);
+				background: var(--surface);
+				transition: border-color 140ms ease-out, color 140ms ease-out, background-color 140ms ease-out;
+			}
+			.cat-tab:hover {
+				border-color: var(--blueprint-light);
+				color: var(--ink-title);
+			}
+			.cat-tab.is-current {
+				background: rgba(63, 90, 224, 0.22);
+				border-color: rgba(143, 166, 255, 0.65);
+				color: var(--blueprint-light);
+			}
+			.thoughts-timeline {
+				position: relative;
+				list-style: none;
+				margin: 0;
+				padding: 0 0 0 1.85rem;
+				display: flex;
+				flex-direction: column;
+				gap: 1.25rem;
+			}
+			.thoughts-timeline::before {
+				content: '';
+				position: absolute;
+				left: 6px;
+				top: 12px;
+				bottom: 12px;
+				width: 1px;
+				background: repeating-linear-gradient(
+					to bottom,
+					var(--rail-line) 0,
+					var(--rail-line) 5px,
+					transparent 5px,
+					transparent 9px
+				);
+			}
+			.thought-item {
+				position: relative;
+				animation: schemaReveal 320ms var(--ease-schema) both;
+				animation-delay: calc(min(var(--i, 0), 6) * 45ms);
+			}
+			.thought-dot {
+				position: absolute;
+				left: -1.85rem;
+				top: 1.35rem;
+				width: 13px;
+				height: 13px;
+				background: var(--bg);
+				border: 1.5px solid var(--blueprint-light);
+				transform: rotate(45deg);
+			}
+			.thought-card {
+				padding: 1.25rem 1.4rem;
+				border-left: 2px solid var(--accent-bright);
+			}
+			.thought-meta {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				font-family: var(--font-mono);
+				font-size: 0.74rem;
+				color: var(--ink-muted);
+				margin-bottom: 0.45rem;
+			}
+			.thought-title {
+				margin: 0 0 0.4rem;
+				font-size: 1.15rem;
+			}
+			.thought-title a {
+				color: var(--ink-title);
+				text-decoration: none;
+			}
+			.thought-title a:hover {
+				color: var(--amber);
+			}
+			.thought-desc {
+				margin: 0;
+				font-size: 0.94rem;
+				color: var(--ink-body);
+			}
+		</style>
+	</head>
+	<body>
+		<Header />
+		<main>
+			<div class="page-header">
+				<div class="schema-kicker">
+					<span class="dot" aria-hidden="true"></span>
+					<span>CATEGORY // THOUGHTS · {String(posts.length).padStart(2, '0')}</span>
+				</div>
+				<h1>随想</h1>
+				<p>轻盈的短想法、日常记录与灵感碎片。</p>
+				<nav class="cat-tabs" aria-label="内容分类筛选">
+					<a class="cat-tab" href="/blog">全部</a>
+					<a class="cat-tab" href="/notes">笔记</a>
+					<a class="cat-tab" href="/writing">写作</a>
+					<a class="cat-tab is-current" href="/thoughts">随想</a>
+				</nav>
+			</div>
+
+			<ul class="thoughts-timeline">
+				{posts.map((post, idx) => (
+					<li class="thought-item" style={`--i: ${idx}`}>
+						<span class="thought-dot" aria-hidden="true"></span>
+						<article class="schema-panel thought-card">
+							<div class="thought-meta">
+								<span>FRAGMENT // {String(posts.length - idx).padStart(2, '0')}</span>
+								<FormattedDate date={post.data.pubDate} />
+							</div>
+							<h2 class="thought-title">
+								<a href={`/blog/${post.id}/`}>{post.data.title}</a>
+							</h2>
+							<p class="thought-desc">{post.data.description}</p>
+							{post.data.tags.length > 0 && (
+								<ul class="tag-list">
+									{post.data.tags.map((tag) => (
+										<li>
+											<a class="tag-pill" href={`/tags/${encodeURIComponent(tag)}/`}>#{tag}</a>
+										</li>
+									))}
+								</ul>
+							)}
+						</article>
+					</li>
+				))}
+			</ul>
+		</main>
+		<Footer />
+	</body>
+</html>

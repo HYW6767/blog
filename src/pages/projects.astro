@@ -1,0 +1,144 @@
+---
+import BaseHead from '../components/BaseHead.astro';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import PackNumberBadge from '../components/PackNumberBadge.astro';
+import { SITE_TITLE } from '../consts';
+import { PROJECTS } from '../data/projects';
+
+const STATUS_COLORS: Record<string, string> = {
+	ACTIVE: 'status-active',
+	PROTOTYPE: 'status-proto',
+	ARCHIVED: 'status-archived',
+};
+---
+
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<BaseHead title={`项目 | ${SITE_TITLE}`} description="个人项目与开源作品档案" />
+		<style>
+			.projects-grid {
+				display: grid;
+				grid-template-columns: repeat(2, minmax(0, 1fr));
+				gap: 1.5rem;
+				list-style: none;
+				margin: 0;
+				padding: 0;
+			}
+			.project-item {
+				animation: schemaReveal 320ms var(--ease-schema) both;
+				animation-delay: calc(min(var(--i, 0), 6) * 45ms);
+			}
+			.project-card {
+				display: flex;
+				flex-direction: column;
+				height: 100%;
+				padding: 1.35rem 1.45rem;
+				text-decoration: none;
+				color: inherit;
+			}
+			.project-card:hover .project-name {
+				color: var(--amber);
+			}
+			.project-card:hover .pack-ink-sides {
+				opacity: 1;
+			}
+			.project-head {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 0.75rem;
+				margin-bottom: 0.75rem;
+				padding-bottom: 0.5rem;
+				border-bottom: 1px dashed var(--border);
+			}
+			.project-left {
+				display: flex;
+				align-items: center;
+				gap: 0.6rem;
+				min-width: 0;
+			}
+			.project-name {
+				margin: 0;
+				font-size: 1.15rem;
+				color: var(--ink-title);
+				transition: color 160ms ease-out;
+			}
+			.status-badge {
+				padding: 0.1rem 0.45rem;
+				font-family: var(--font-mono);
+				font-size: 0.66rem;
+				letter-spacing: 0.1em;
+				border: 1px solid var(--border);
+				white-space: nowrap;
+			}
+			.status-active {
+				color: var(--mint);
+				border-color: var(--mint);
+				background: var(--mint-soft);
+			}
+			.status-proto {
+				color: var(--gold);
+				border-color: var(--gold);
+				background: var(--gold-soft);
+			}
+			.status-archived {
+				color: var(--ink-muted);
+			}
+			.project-desc {
+				margin: 0;
+				font-size: 0.92rem;
+				color: var(--ink-body);
+				flex: 1;
+			}
+			@media (max-width: 720px) {
+				.projects-grid {
+					grid-template-columns: 1fr;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<Header />
+		<main>
+			<div class="page-header">
+				<div class="schema-kicker">
+					<span class="dot" aria-hidden="true"></span>
+					<span>SCHEMA // PROJECTS · {String(PROJECTS.length).padStart(2, '0')}</span>
+				</div>
+				<h1>项目</h1>
+				<p>共 {PROJECTS.length} 个示例项目（可在 <code>src/data/projects.ts</code> 中增删或替换）。</p>
+			</div>
+
+			<ul class="projects-grid">
+				{PROJECTS.map((project, idx) => (
+					<li class="project-item" style={`--i: ${idx}`}>
+						<a class="schema-panel pack-card project-card" href={project.url}>
+							<div class="pack-ink-sides" aria-hidden="true"></div>
+							<div class="pack-black-fill" aria-hidden="true"></div>
+							<div class="project-head">
+								<div class="project-left">
+									<PackNumberBadge value={idx + 1} />
+									<h2 class="project-name">{project.name}</h2>
+								</div>
+								<span class={`status-badge ${STATUS_COLORS[project.status] ?? ''}`}>
+									{project.status}
+								</span>
+							</div>
+							<p class="project-desc">{project.description}</p>
+							{project.stack.length > 0 && (
+								<ul class="tag-list">
+									{project.stack.map((tech) => (
+										<li class="tag-pill">#{tech}</li>
+									))}
+								</ul>
+							)}
+						</a>
+					</li>
+				))}
+			</ul>
+		</main>
+		<Footer />
+	</body>
+</html>

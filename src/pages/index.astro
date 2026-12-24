@@ -1,0 +1,808 @@
+---
+import { Image } from 'astro:assets';
+import { getCollection } from 'astro:content';
+import avatarImg from '../assets/avatar.jpg';
+import BaseHead from '../components/BaseHead.astro';
+import Footer from '../components/Footer.astro';
+import FormattedDate from '../components/FormattedDate.astro';
+import Header from '../components/Header.astro';
+import NodeMarker from '../components/NodeMarker.astro';
+import OctahedronStat from '../components/OctahedronStat.astro';
+import PackNumberBadge from '../components/PackNumberBadge.astro';
+import SchemaWordmark from '../components/SchemaWordmark.astro';
+import { SITE_AUTHOR, SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+import { getNodeLabel, inferNodeKind } from '../utils/nodeKind';
+
+const allPosts = (await getCollection('blog')).sort(
+	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
+const featuredPost = allPosts[0];
+const featuredKind = featuredPost ? inferNodeKind(featuredPost.data.tags) : 'encounter';
+const recentPosts = allPosts.slice(0, 3);
+const uniqueTagCount = new Set(allPosts.flatMap((post) => post.data.tags)).size;
+const latestPostDate = allPosts[0]?.data.pubDate ?? new Date();
+const postUrls = allPosts.map((post) => `/blog/${post.id}/`);
+---
+
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
+		<style>
+			.bento-main {
+				width: 1120px;
+				max-width: calc(100% - 2rem);
+				margin: 0 auto;
+				padding: 2rem 0 4rem;
+			}
+			.bento-grid {
+				display: grid;
+				grid-template-columns: repeat(12, minmax(0, 1fr));
+				gap: 1.35rem;
+				align-items: stretch;
+			}
+			.bento-cell {
+				position: relative;
+				display: flex;
+				flex-direction: column;
+				min-width: 0;
+				animation: schemaReveal 320ms var(--ease-schema) both;
+				animation-delay: calc(min(var(--i, 0), 5) * 45ms);
+			}
+			.bento-ident {
+				grid-column: span 5;
+			}
+			.bento-featured {
+				grid-column: span 7;
+			}
+			.bento-notes {
+				grid-column: span 5;
+			}
+			.bento-schema {
+				grid-column: span 4;
+			}
+			.bento-control {
+				grid-column: span 3;
+			}
+
+			/* 面板统一顶部编号标头 */
+			.bento-head {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 0.75rem;
+				margin-bottom: 1rem;
+				padding-bottom: 0.55rem;
+				border-bottom: 1px dashed var(--border);
+				font-family: var(--font-mono);
+				font-size: 0.72rem;
+				letter-spacing: 0.14em;
+				color: var(--blueprint-light);
+			}
+			.bento-head-left {
+				display: inline-flex;
+				align-items: center;
+				gap: 0.45rem;
+			}
+			.bento-head-dot {
+				width: 6px;
+				height: 6px;
+				background: var(--accent-bright);
+				transform: rotate(45deg);
+				box-shadow: 0 0 8px rgba(30, 59, 255, 0.55);
+			}
+			.bento-head-link {
+				color: var(--ink-muted);
+				text-decoration: none;
+				letter-spacing: 0.06em;
+				transition: color 140ms ease-out;
+				white-space: nowrap;
+			}
+			.bento-head-link:hover {
+				color: var(--amber);
+			}
+			.bento-cross {
+				color: var(--silver);
+				font-size: 0.85rem;
+				line-height: 1;
+			}
+
+			/* 00 // IDENT */
+			.ident-panel {
+				flex: 1;
+				display: flex;
+				flex-direction: column;
+				justify-content: space-between;
+				padding: 1.45rem 1.55rem;
+			}
+			.ident-title-wrap {
+				min-width: 0;
+				flex: 1;
+			}
+			.ident-wordmark-row {
+				width: 100%;
+				margin-bottom: 0.9rem;
+			}
+			.ident-profile {
+				display: flex;
+				align-items: center;
+				gap: 0.95rem;
+				margin-bottom: 1.05rem;
+			}
+			.avatar-ring {
+				flex-shrink: 0;
+				width: 62px;
+				height: 62px;
+				border-radius: 50%;
+				border: 1.5px solid var(--silver-bright);
+				padding: 3px;
+				background: var(--bg-deep);
+				box-shadow: 0 0 0 1px var(--inner-frame), 0 0 14px rgba(30, 59, 255, 0.25);
+				overflow: hidden;
+			}
+			.avatar-img {
+				width: 100%;
+				height: 100%;
+				border-radius: 50%;
+				object-fit: cover;
+				object-position: center 45%;
+				display: block;
+			}
+			.ident-title-wrap h1 {
+				margin: 0 0 0.2rem;
+				font-size: 1.75rem;
+			}
+			.ident-sub {
+				font-family: var(--font-mono);
+				font-size: 0.7rem;
+				letter-spacing: 0.16em;
+				color: var(--ink-muted);
+			}
+			.ident-desc {
+				margin: 0;
+				font-size: 0.94rem;
+				color: var(--ink-body);
+			}
+			.ident-badges {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.45rem;
+				margin-bottom: 1.25rem;
+			}
+			.ident-badge {
+				padding: 0.14rem 0.55rem;
+				font-family: var(--font-mono);
+				font-size: 0.7rem;
+				letter-spacing: 0.06em;
+				color: var(--ink-body);
+				border: 1px solid var(--border);
+				background: var(--surface-subtle);
+			}
+			.ident-actions {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.85rem;
+			}
+
+			/* 01 // FEATURED（干净清爽的深邃冷蓝图渐变大卡，移除泼墨背景） */
+			.featured-card {
+				flex: 1;
+				display: flex;
+				flex-direction: column;
+				padding: 1.45rem 1.65rem;
+				background:
+					radial-gradient(ellipse 75% 70% at 75% 28%, rgba(30, 59, 255, 0.16) 0%, transparent 70%),
+					var(--surface);
+			}
+			[data-theme='light'] .featured-card {
+				background:
+					radial-gradient(ellipse 75% 70% at 75% 28%, rgba(14, 36, 184, 0.08) 0%, transparent 70%),
+					var(--surface);
+			}
+			.featured-visual {
+				position: relative;
+				height: 142px;
+				margin-bottom: 1.15rem;
+				border: 1px solid var(--border);
+				background:
+					radial-gradient(ellipse 70% 85% at 68% 45%, rgba(30, 59, 255, 0.28) 0%, transparent 72%),
+					radial-gradient(ellipse 55% 75% at 22% 72%, rgba(88, 116, 255, 0.16) 0%, transparent 68%),
+					#070a14;
+				overflow: hidden;
+				display: flex;
+				align-items: flex-end;
+				justify-content: space-between;
+				padding: 0.85rem 1.05rem;
+			}
+			[data-theme='light'] .featured-visual {
+				background:
+					radial-gradient(ellipse 70% 85% at 68% 45%, rgba(14, 36, 184, 0.14) 0%, transparent 72%),
+					#ebe1cd;
+			}
+			.featured-geo {
+				position: absolute;
+				inset: 0;
+				width: 100%;
+				height: 100%;
+				color: rgba(200, 212, 245, 0.16);
+				pointer-events: none;
+			}
+			[data-theme='light'] .featured-geo {
+				color: rgba(29, 25, 22, 0.14);
+			}
+			.featured-visual-meta {
+				position: relative;
+				z-index: 1;
+				display: inline-flex;
+				align-items: center;
+				gap: 0.5rem;
+				font-family: var(--font-mono);
+				font-size: 0.72rem;
+				letter-spacing: 0.1em;
+				color: #cfd8f5;
+			}
+			[data-theme='light'] .featured-visual-meta {
+				color: var(--ink-title);
+			}
+			.featured-title {
+				margin: 0 0 0.55rem;
+				font-size: 1.55rem;
+			}
+			.featured-title a {
+				color: var(--ink-title);
+				text-decoration: none;
+				transition: color 180ms var(--ease-schema);
+			}
+			.featured-card:hover .featured-title a,
+			.featured-card:focus-within .featured-title a {
+				color: var(--amber);
+			}
+			.featured-desc {
+				margin: 0;
+				font-size: 0.94rem;
+				color: var(--ink-body);
+				flex: 1;
+			}
+
+			/* 02 // NOTES（延续图式节点流 + 真实 WebP 水墨卡包风格） */
+			.notes-panel {
+				flex: 1;
+				padding: 1.35rem 1.35rem 1.5rem 1.15rem;
+				display: flex;
+				flex-direction: column;
+			}
+			.notes-node-list {
+				padding-left: 2.85rem;
+				gap: 1.95rem;
+				margin-top: 0.85rem;
+			}
+			.notes-node-list::before {
+				left: 15px;
+			}
+			.notes-node-list :global(.node-marker) {
+				left: -2.85rem;
+				top: 0.9rem;
+				width: 32px;
+				height: 32px;
+			}
+			.note-pack-card {
+				padding: 0.95rem 1.05rem;
+			}
+			.note-pack-card :global(.pack-black-fill) {
+				inset: -16px -28px -18px -28px;
+			}
+			.note-pack-card::after {
+				width: 170px;
+				height: 66px;
+				top: -26px;
+				right: 4%;
+			}
+			.note-pack-card :global(.pack-ink-sides::before),
+			.note-pack-card :global(.pack-ink-sides::after) {
+				width: 62px;
+			}
+			.note-pack-card :global(.pack-ink-sides::before) {
+				left: -8px;
+			}
+			.note-pack-card :global(.pack-ink-sides::after) {
+				right: -8px;
+			}
+			.note-pack-head {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 0.55rem;
+				margin-bottom: 0.45rem;
+				padding-bottom: 0.35rem;
+				border-bottom: 1px dashed var(--border);
+			}
+			.note-pack-left {
+				display: flex;
+				align-items: center;
+				gap: 0.45rem;
+				min-width: 0;
+			}
+			.note-pack-meta {
+				display: flex;
+				flex-direction: column;
+				align-items: flex-end;
+				gap: 0.1rem;
+				font-family: var(--font-mono);
+				font-size: 0.68rem;
+				color: var(--ink-muted);
+				white-space: nowrap;
+			}
+			.note-pack-title {
+				margin: 0;
+				font-size: 0.98rem;
+				line-height: 1.3;
+				color: var(--ink-title);
+			}
+			.note-pack-title a {
+				color: var(--ink-title);
+				text-decoration: none;
+				transition: color 160ms ease-out;
+			}
+			.schema-node-item:hover .note-pack-title a,
+			.schema-node-item:focus-within .note-pack-title a {
+				color: var(--amber);
+			}
+			.note-pack-desc {
+				margin: 0;
+				font-size: 0.84rem;
+				line-height: 1.55;
+				color: var(--ink-body);
+				display: -webkit-box;
+				-webkit-line-clamp: 2;
+				-webkit-box-orient: vertical;
+				overflow: hidden;
+			}
+
+			/* 03 // SCHEMA 互动区 */
+			.schema-widget-panel {
+				flex: 1;
+				padding: 1.35rem 1.4rem;
+				display: flex;
+				flex-direction: column;
+				justify-content: space-between;
+			}
+			.schema-widget-body {
+				flex: 1;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				gap: 1.25rem;
+				padding: 0.75rem 0;
+				text-align: center;
+			}
+			.schema-widget-tip {
+				margin: 0;
+				font-family: var(--font-mono);
+				font-size: 0.74rem;
+				letter-spacing: 0.06em;
+				color: var(--ink-muted);
+			}
+			.random-btn {
+				width: 100%;
+				justify-content: center;
+				cursor: pointer;
+			}
+
+			/* 04 // CONTROL 控制面板 */
+			.control-panel {
+				flex: 1;
+				padding: 1.35rem 1.3rem;
+				display: flex;
+				flex-direction: column;
+				justify-content: space-between;
+				gap: 1rem;
+			}
+			.control-links {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				gap: 0.5rem;
+			}
+			.control-link {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				padding: 0.48rem 0.65rem;
+				border: 1px solid var(--border);
+				background: var(--surface-subtle);
+				color: var(--ink-title);
+				font-family: var(--font-mono);
+				font-size: 0.78rem;
+				text-decoration: none;
+				transition: border-color 140ms ease-out, color 140ms ease-out, background-color 140ms ease-out;
+			}
+			.control-link:hover {
+				border-color: var(--blueprint-light);
+				color: var(--amber);
+				background: var(--accent-soft);
+			}
+			.control-search-btn {
+				width: 100%;
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 0.5rem;
+				padding: 0.52rem 0.78rem;
+				border: 1px solid var(--border);
+				background: var(--bg-deep);
+				color: var(--ink-muted);
+				font-family: var(--font-mono);
+				font-size: 0.78rem;
+				cursor: pointer;
+				transition: border-color 140ms ease-out, color 140ms ease-out;
+			}
+			.control-search-btn:hover {
+				border-color: var(--blueprint-light);
+				color: var(--ink-title);
+			}
+			.control-search-left {
+				display: inline-flex;
+				align-items: center;
+				gap: 0.45rem;
+			}
+			.control-kbd {
+				padding: 0.04rem 0.35rem;
+				border: 1px solid var(--border);
+				background: var(--surface-subtle);
+				color: var(--blueprint-light);
+				font-size: 0.66rem;
+			}
+			.control-theme-btn {
+				width: 100%;
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 0.5rem;
+				padding: 0.58rem 0.8rem;
+				border: 1px solid var(--border-strong);
+				background: var(--surface-subtle);
+				color: var(--ink-title);
+				font-family: var(--font-mono);
+				font-size: 0.78rem;
+				cursor: pointer;
+				transition: border-color 140ms ease-out, background-color 140ms ease-out;
+			}
+			.control-theme-btn:hover {
+				border-color: var(--blueprint-light);
+				background: var(--accent-soft);
+			}
+			.theme-status-pill {
+				padding: 0.1rem 0.45rem;
+				font-size: 0.68rem;
+				background: var(--accent-soft);
+				color: var(--blueprint-light);
+				border: 1px solid var(--border);
+			}
+			.control-stats {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				gap: 0.55rem;
+				padding-top: 0.75rem;
+				border-top: 1px dashed var(--border);
+			}
+			.control-stat-wide {
+				grid-column: 1 / -1;
+			}
+			.control-stat-label {
+				display: block;
+				font-family: var(--font-mono);
+				font-size: 0.64rem;
+				letter-spacing: 0.12em;
+				color: var(--ink-muted);
+			}
+			.control-stat-val {
+				font-family: var(--font-mono);
+				font-size: 1.05rem;
+				font-weight: 700;
+				color: var(--ink-title);
+			}
+
+			/* 响应式折叠 */
+			@media (max-width: 960px) {
+				.bento-ident,
+				.bento-featured,
+				.bento-notes,
+				.bento-schema,
+				.bento-control {
+					grid-column: span 6;
+				}
+				.bento-featured {
+					grid-column: span 12;
+				}
+				.bento-control {
+					grid-column: span 12;
+				}
+			}
+			@media (max-width: 720px) {
+				.bento-main {
+					padding: 1.25rem 0 3rem;
+				}
+				.bento-ident,
+				.bento-featured,
+				.bento-notes,
+				.bento-schema,
+				.bento-control {
+					grid-column: span 12;
+				}
+				.featured-visual {
+					height: 112px;
+				}
+				.featured-title {
+					font-size: 1.32rem;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<Header />
+		<main class="bento-main">
+			<div class="bento-grid">
+				<!-- 00 // IDENT -->
+				<section class="bento-cell bento-ident" style="--i: 0">
+					<div class="schema-panel ident-panel">
+						<div>
+							<div class="bento-head">
+								<span class="bento-head-left">
+									<span class="bento-head-dot" aria-hidden="true"></span>
+									<span>00 // IDENT</span>
+								</span>
+								<span class="bento-cross" aria-hidden="true">+</span>
+							</div>
+							<div class="ident-wordmark-row">
+								<h1 class="sr-only">{SITE_TITLE}</h1>
+								<SchemaWordmark variant="hero" />
+							</div>
+							<div class="ident-profile">
+								<div class="avatar-ring">
+									<Image src={avatarImg} alt={`${SITE_AUTHOR} 的头像`} width={128} height={128} class="avatar-img" />
+								</div>
+								<p class="ident-desc">{SITE_DESCRIPTION}。以蓝图节点与档案卡包的形式，记录写作、学习与构筑过程。</p>
+							</div>
+							<div class="ident-badges">
+								<span class="ident-badge">{SITE_AUTHOR}</span>
+								<span class="ident-badge">Astro 7.5 Static</span>
+								<span class="ident-badge">Schemacraft</span>
+							</div>
+						</div>
+						<div class="ident-actions">
+							<a class="btn btn-primary" href="/blog">进入档案 →</a>
+							<a class="btn" href="/about">关于我</a>
+						</div>
+					</div>
+				</section>
+
+				<!-- 01 // FEATURED（清爽冷蓝图大卡，无泼墨） -->
+				{featuredPost && (
+					<section class="bento-cell bento-featured" style="--i: 1">
+						<article class="schema-panel featured-card">
+							<div class="bento-head">
+								<span class="bento-head-left">
+									<span class="bento-head-dot" aria-hidden="true"></span>
+									<span>01 // FEATURED</span>
+								</span>
+								<a class="bento-head-link" href={`/blog/${featuredPost.id}/`}>阅读全文 →</a>
+							</div>
+							<div class="featured-visual" aria-hidden="true">
+								<svg class="featured-geo" viewBox="0 0 600 150" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor">
+									<circle cx="430" cy="75" r="96" stroke-width="0.9" stroke-dasharray="3 5" />
+									<circle cx="430" cy="75" r="62" stroke-width="1" />
+									<polygon points="430,13 492,75 430,137 368,75" stroke-width="0.9" />
+									<polygon points="404,13 456,13 492,49 492,101 456,137 404,137 368,101 368,49" stroke-width="0.7" stroke-dasharray="5 4" />
+									<line x1="0" y1="75" x2="600" y2="75" stroke-width="0.6" stroke-dasharray="2 7" />
+									<line x1="280" y1="0" x2="580" y2="150" stroke-width="0.7" stroke-dasharray="4 6" />
+									<path d="M52 34h12M58 28v12M234 114h10M239 109v10" stroke-width="1" />
+								</svg>
+								<div class="featured-visual-meta">
+									<span>{getNodeLabel(featuredKind)}</span>
+									<span>/</span>
+									<FormattedDate date={featuredPost.data.pubDate} />
+								</div>
+							</div>
+							<h2 class="featured-title">
+								<a href={`/blog/${featuredPost.id}/`}>{featuredPost.data.title}</a>
+							</h2>
+							<p class="featured-desc">{featuredPost.data.description}</p>
+							{featuredPost.data.tags.length > 0 && (
+								<ul class="tag-list">
+									{featuredPost.data.tags.map((tag) => (
+										<li>
+											<a class="tag-pill" href={`/tags/${encodeURIComponent(tag)}/`}>#{tag}</a>
+										</li>
+									))}
+								</ul>
+							)}
+						</article>
+					</section>
+				)}
+
+				<!-- 02 // NOTES（图式节点流 + 真实水墨卡包） -->
+				<section class="bento-cell bento-notes" style="--i: 2">
+					<div class="schema-panel notes-panel">
+						<div class="bento-head">
+							<span class="bento-head-left">
+								<span class="bento-head-dot" aria-hidden="true"></span>
+								<span>02 // NOTES</span>
+							</span>
+							<a class="bento-head-link" href="/blog">全部文章 →</a>
+						</div>
+						<ul class="schema-node-list notes-node-list">
+							{recentPosts.map((post, idx) => {
+								const kind = inferNodeKind(post.data.tags);
+								return (
+									<li class="schema-node-item" style={`--i: ${idx}`}>
+										<NodeMarker kind={kind} size={17} />
+										<article class="schema-panel pack-card note-pack-card">
+											<div class="pack-ink-sides" aria-hidden="true"></div>
+											<div class="pack-black-fill" aria-hidden="true"></div>
+											<div class="note-pack-head">
+												<div class="note-pack-left">
+													<PackNumberBadge value={idx + 1} />
+													<h3 class="note-pack-title">
+														<a href={`/blog/${post.id}/`}>{post.data.title}</a>
+													</h3>
+												</div>
+												<div class="note-pack-meta">
+													<span class="node-type-badge" style="margin: 0;">{getNodeLabel(kind)}</span>
+													<FormattedDate date={post.data.pubDate} />
+												</div>
+											</div>
+											<p class="note-pack-desc">{post.data.description}</p>
+										</article>
+									</li>
+								);
+							})}
+						</ul>
+					</div>
+				</section>
+
+				<!-- 03 // SCHEMA -->
+				<section class="bento-cell bento-schema" style="--i: 3">
+					<div class="schema-panel schema-widget-panel">
+						<div class="bento-head">
+							<span class="bento-head-left">
+								<span class="bento-head-dot" aria-hidden="true"></span>
+								<span>03 // SCHEMA</span>
+							</span>
+							<span class="bento-cross" aria-hidden="true">+</span>
+						</div>
+						<div class="schema-widget-body">
+							<OctahedronStat
+								coreValue={String(allPosts.length)}
+								label="关键词"
+								subValue={String(uniqueTagCount)}
+							/>
+							<p class="schema-widget-tip">点击八面体投掷点数（1–6）</p>
+						</div>
+						<button
+							type="button"
+							class="btn random-btn"
+							data-random-posts={JSON.stringify(postUrls)}
+						>
+							🎲 随机探索一篇文章
+						</button>
+					</div>
+				</section>
+
+				<!-- 04 // CONTROL -->
+				<section class="bento-cell bento-control" style="--i: 4">
+					<div class="schema-panel control-panel">
+						<div>
+							<div class="bento-head">
+								<span class="bento-head-left">
+									<span class="bento-head-dot" aria-hidden="true"></span>
+									<span>04 // CONTROL</span>
+								</span>
+								<span class="bento-cross" aria-hidden="true">+</span>
+							</div>
+							<div class="control-links">
+								<a class="control-link" href="/notes"><span>笔记</span><span>→</span></a>
+								<a class="control-link" href="/writing"><span>写作</span><span>→</span></a>
+								<a class="control-link" href="/thoughts"><span>随想</span><span>→</span></a>
+								<a class="control-link" href="/projects"><span>项目</span><span>→</span></a>
+								<a class="control-link" href="/lab"><span>实验室</span><span>→</span></a>
+								<a class="control-link" href="/tags"><span>标签</span><span>→</span></a>
+							</div>
+						</div>
+
+						<button type="button" class="control-search-btn" data-search-open aria-label="全文搜索">
+							<span class="control-search-left">
+								<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<circle cx="11" cy="11" r="7"></circle>
+									<path d="m20 20-3.5-3.5"></path>
+								</svg>
+								<span>全文搜索...</span>
+							</span>
+							<span class="control-kbd">⌘K</span>
+						</button>
+
+						<button type="button" class="control-theme-btn" id="control-theme-toggle">
+							<span>主题模式</span>
+							<span class="theme-status-pill" id="control-theme-label">暗域蓝图</span>
+						</button>
+
+						<div class="control-stats">
+							<div>
+								<span class="control-stat-label">ARCHIVE</span>
+								<span class="control-stat-val">{String(allPosts.length).padStart(2, '0')}</span>
+							</div>
+							<div>
+								<span class="control-stat-label">TAGS</span>
+								<span class="control-stat-val">{String(uniqueTagCount).padStart(2, '0')}</span>
+							</div>
+							<div class="control-stat-wide">
+								<span class="control-stat-label">LATEST UPDATE</span>
+								<span class="control-stat-val" style="font-size: 0.92rem;">
+									<FormattedDate date={latestPostDate} />
+								</span>
+							</div>
+						</div>
+					</div>
+				</section>
+			</div>
+		</main>
+
+		<script is:inline>
+			(() => {
+				const syncThemeLabel = () => {
+					const label = document.getElementById('control-theme-label');
+					if (!label) return;
+					label.textContent =
+						document.documentElement.dataset.theme === 'light' ? '档案纸本' : '暗域蓝图';
+				};
+
+				const bindBentoControls = () => {
+					syncThemeLabel();
+
+					const themeBtn = document.getElementById('control-theme-toggle');
+					if (themeBtn && themeBtn.dataset.bound !== '1') {
+						themeBtn.dataset.bound = '1';
+						themeBtn.addEventListener('click', () => {
+							const headerToggle = document.getElementById('theme-toggle');
+							if (headerToggle) {
+								headerToggle.click();
+							}
+							window.setTimeout(syncThemeLabel, 60);
+						});
+					}
+
+					const randomBtn = document.querySelector('[data-random-posts]');
+					if (randomBtn && randomBtn.dataset.bound !== '1') {
+						randomBtn.dataset.bound = '1';
+						randomBtn.addEventListener('click', () => {
+							let urls = [];
+							try {
+								urls = JSON.parse(randomBtn.getAttribute('data-random-posts') || '[]');
+							} catch (_) {}
+							if (!Array.isArray(urls) || urls.length === 0) return;
+							const pick = urls[Math.floor(Math.random() * urls.length)];
+							const tempLink = document.createElement('a');
+							tempLink.href = pick;
+							tempLink.style.display = 'none';
+							document.body.appendChild(tempLink);
+							tempLink.click();
+							tempLink.remove();
+						});
+					}
+				};
+
+				bindBentoControls();
+				if (!window.__schemaBentoBound) {
+					window.__schemaBentoBound = true;
+					document.addEventListener('astro:page-load', bindBentoControls);
+					document.addEventListener('click', (e) => {
+						if (e.target instanceof Element && e.target.closest('#theme-toggle')) {
+							window.setTimeout(syncThemeLabel, 60);
+						}
+					});
+				}
+			})();
+		</script>
+
+		<Footer />
+	</body>
+</html>
