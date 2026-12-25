@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets';
 import avatarImg from '../assets/avatar.jpg';
 import { SITE_AUTHOR, SITE_TITLE } from '../consts';
+import FragmentIcon from './FragmentIcon.astro';
 import HeaderLink from './HeaderLink.astro';
 import SchemaWordmark from './SchemaWordmark.astro';
 import SearchModal from './SearchModal.astro';
@@ -161,9 +162,15 @@ import SearchModal from './SearchModal.astro';
 	transition:persist="schema-fragment-toast"
 >
 	<span class="fragment-toast-emblem" aria-hidden="true">
-		<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8">
-			<path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2Z" />
-		</svg>
+		<span class="toast-icon" data-icon="golden-thread">
+			<FragmentIcon name="golden-thread" size={18} />
+		</span>
+		<span class="toast-icon" data-icon="floral-shoes">
+			<FragmentIcon name="floral-shoes" size={18} />
+		</span>
+		<span class="toast-icon" data-icon="default">
+			<FragmentIcon name="default" size={16} />
+		</span>
 	</span>
 	<div class="fragment-toast-body">
 		<span class="fragment-toast-kicker">FRAGMENT ACQUIRED // 获得彩蛋碎片</span>
@@ -222,7 +229,7 @@ import SearchModal from './SearchModal.astro';
 			}, 260);
 		};
 
-		const showFragmentToast = (meta) => {
+		const showFragmentToast = (meta, id) => {
 			const toast = document.getElementById('schema-fragment-toast');
 			const nameEl = document.getElementById('fragment-toast-name');
 			const descEl = document.getElementById('fragment-toast-desc');
@@ -237,6 +244,8 @@ import SearchModal from './SearchModal.astro';
 				fragmentToastHideTimer = 0;
 			}
 
+			toast.dataset.fragmentId =
+				id === 'golden-thread' || id === 'floral-shoes' ? id : 'default';
 			nameEl.textContent = meta && meta.name ? meta.name : '未知碎片';
 			descEl.textContent = meta && meta.desc ? meta.desc : '';
 			toast.classList.remove('is-hiding');
@@ -267,7 +276,7 @@ import SearchModal from './SearchModal.astro';
 							detail: { id, meta, newlyAdded: true, collected },
 						}),
 					);
-					showFragmentToast(meta);
+					showFragmentToast(meta, id);
 					return true;
 				},
 			};

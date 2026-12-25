@@ -86,6 +86,13 @@ export const WHISPERS: WhisperItem[] = [
 		fragmentId: 'golden-thread',
 		text: '摸摸作者的头，似乎会有什么事发生？',
 	},
+	{
+		id: 'hint-floral-lab',
+		pool: 'hint',
+		tag: 'SIGNAL // ECHO',
+		fragmentId: 'floral-shoes',
+		text: '“她希望归于尘土，于是所有渴望生的事物都将归于尘土。”——档案编号 T-04-53；若在实验室将线框频率反复推向两极，或许能在杂讯深处调出那缕粉绿余香。',
+	},
 
 	// ===== crimson：深红终端专属截获电文（4 条）=====
 	{

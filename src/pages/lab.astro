@@ -1,6 +1,7 @@
 ---
 import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
+import FragmentIcon from '../components/FragmentIcon.astro';
 import Header from '../components/Header.astro';
 import OctahedronStat from '../components/OctahedronStat.astro';
 import { SITE_TITLE } from '../consts';
@@ -22,6 +23,9 @@ import { SITE_TITLE } from '../consts';
 				gap: 1rem;
 				padding: 1.45rem 1.55rem;
 			}
+			.lab-card--wide {
+				grid-column: 1 / -1;
+			}
 			.lab-stage {
 				min-height: 156px;
 				display: flex;
@@ -34,6 +38,7 @@ import { SITE_TITLE } from '../consts';
 				padding: 1.25rem;
 			}
 			.lab-demo-frame {
+				position: relative;
 				width: 120px;
 				height: 82px;
 				border: 1.5px solid var(--boil-stroke);
@@ -43,7 +48,79 @@ import { SITE_TITLE } from '../consts';
 				font-family: var(--font-mono);
 				font-size: 0.78rem;
 				color: var(--blueprint-light);
+				overflow: hidden;
 				animation: lineBoil var(--lab-boil-ms, 420ms) steps(1) infinite;
+				transition: border-color 180ms ease-out, box-shadow 180ms ease-out, width 220ms ease-out;
+			}
+			.lab-demo-frame.is-glitch {
+				box-shadow: 0 0 12px rgba(244, 114, 182, 0.38), inset 0 0 8px rgba(45, 212, 191, 0.25);
+				animation: boilGlitchFlash 220ms steps(2) 2;
+			}
+			.lab-demo-frame.is-tuning,
+			.lab-demo-frame.is-locked {
+				width: 168px;
+				height: 92px;
+				animation: none;
+				background: #0a0c12;
+			}
+			:global([data-theme='light']) .lab-demo-frame.is-tuning,
+			:global([data-theme='light']) .lab-demo-frame.is-locked {
+				background: #dce3ee;
+			}
+			.lab-demo-frame.is-locked {
+				border-color: #f472b6;
+				box-shadow: 0 0 18px rgba(244, 114, 182, 0.42), 0 0 12px rgba(45, 212, 191, 0.28);
+			}
+			@keyframes boilGlitchFlash {
+				0%, 100% {
+					transform: translate(0, 0);
+					border-color: var(--boil-stroke);
+				}
+				33% {
+					transform: translate(-2px, 1px);
+					border-color: #f472b6;
+				}
+				66% {
+					transform: translate(2px, -1px);
+					border-color: #2dd4bf;
+				}
+			}
+			@keyframes noSignalBlink {
+				0%, 49% {
+					opacity: 0.85;
+				}
+				50%, 100% {
+					opacity: 0.28;
+				}
+			}
+			.lab-static-canvas {
+				position: absolute;
+				inset: 0;
+				width: 100%;
+				height: 100%;
+				display: block;
+				pointer-events: none;
+			}
+			.lab-demo-label {
+				position: relative;
+				z-index: 2;
+				pointer-events: none;
+				letter-spacing: 0.08em;
+			}
+			.lab-demo-frame.is-tuning .lab-demo-label {
+				font-size: 0.68rem;
+				color: rgba(244, 246, 252, 0.86);
+				text-shadow: 0 0 6px rgba(0, 0, 0, 0.85);
+				animation: noSignalBlink 900ms steps(1) infinite;
+			}
+			:global([data-theme='light']) .lab-demo-frame.is-tuning .lab-demo-label {
+				color: #0f172a;
+				text-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
+			}
+			.lab-demo-frame.is-locked .lab-demo-label {
+				font-size: 0.66rem;
+				color: #f9a8d4;
+				text-shadow: 0 0 8px rgba(244, 114, 182, 0.72);
 			}
 			.lab-controls {
 				display: flex;
@@ -57,20 +134,446 @@ import { SITE_TITLE } from '../consts';
 				display: flex;
 				align-items: center;
 				justify-content: space-between;
-				gap: 0.75rem;
+				gap: 0.6rem;
 			}
 			.lab-control-row input[type='range'] {
 				flex: 1;
+				min-width: 0;
 				accent-color: var(--accent-bright);
+			}
+			.lab-boil-val.is-locked {
+				color: #f472b6;
+				font-weight: 700;
+			}
+			.lab-tune-actions {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 0.5rem;
+			}
+			.lab-step-group {
+				display: inline-flex;
+				align-items: center;
+				gap: 0.35rem;
+			}
+			.lab-mini-btn {
+				padding: 0.16rem 0.56rem;
+				font-family: var(--font-mono);
+				font-size: 0.72rem;
+				border: 1px solid var(--border);
+				background: var(--surface-subtle);
+				color: var(--ink-title);
+				cursor: var(--cursor-pointer, pointer);
+				transition: border-color 140ms ease-out, color 140ms ease-out;
+			}
+			.lab-mini-btn:hover:not(:disabled) {
+				border-color: #f472b6;
+				color: #f9a8d4;
+			}
+			.lab-mini-btn:disabled {
+				opacity: 0.45;
+				cursor: not-allowed;
+			}
+			@keyframes alriuneRevealIn {
+				0% {
+					opacity: 0;
+					transform: translateY(14px) scale(0.985);
+				}
+				100% {
+					opacity: 1;
+					transform: translateY(0) scale(1);
+				}
+			}
+			.lab-card--wide.is-just-discovered {
+				animation: alriuneRevealIn 520ms var(--ease-schema) both;
+			}
+			.signal-lock-modal {
+				position: fixed;
+				inset: 0;
+				z-index: 980;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				padding: 1.25rem;
+				background: rgba(6, 8, 14, 0.72);
+				backdrop-filter: blur(4px);
+				cursor: var(--cursor-pointer, pointer);
+			}
+			.signal-lock-card {
+				max-width: 460px;
+				width: 100%;
+				padding: 1.55rem 1.7rem;
+				text-align: center;
+				border: 1px solid #f472b6;
+				background: color-mix(in srgb, var(--surface) 94%, #09060d);
+				box-shadow:
+					0 18px 48px rgba(0, 0, 0, 0.58),
+					0 0 28px rgba(244, 114, 182, 0.34),
+					0 0 18px rgba(45, 212, 191, 0.24);
+				clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+				animation: alriuneRevealIn 320ms var(--ease-schema) both;
+			}
+			.signal-lock-kicker {
+				display: inline-block;
+				margin-bottom: 0.65rem;
+				font-family: var(--font-mono);
+				font-size: 0.68rem;
+				letter-spacing: 0.16em;
+				color: #2dd4bf;
+			}
+			.signal-lock-text {
+				margin: 0 0 0.75rem;
+				font-family: var(--font-serif);
+				font-size: 1.18rem;
+				line-height: 1.65;
+				color: var(--ink-title);
+			}
+			.signal-lock-hint {
+				font-family: var(--font-mono);
+				font-size: 0.66rem;
+				letter-spacing: 0.1em;
+				color: var(--ink-muted);
 			}
 			.lab-tip {
 				margin: 0;
 				font-size: 0.88rem;
 				color: var(--ink-muted);
 			}
+
+			/* ===== EXP // 03：芬芳幻影 · 夺取花鞋 ===== */
+			.alriune-header {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: flex-end;
+				justify-content: space-between;
+				gap: 0.9rem;
+			}
+			.alriune-title-group {
+				display: flex;
+				flex-direction: column;
+				gap: 0.45rem;
+			}
+			.alriune-meta-row {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 0.55rem;
+			}
+			.alriune-badge-owned {
+				display: inline-flex;
+				align-items: center;
+				gap: 0.25rem;
+				padding: 0.14rem 0.55rem;
+				font-family: var(--font-mono);
+				font-size: 0.7rem;
+				font-weight: 700;
+				letter-spacing: 0.06em;
+				border: 1px solid #e06ca8;
+				color: #e879b8;
+				background: rgba(224, 108, 168, 0.14);
+			}
+			:global([data-theme='light']) .alriune-badge-owned {
+				border-color: rgba(184, 51, 122, 0.45);
+				color: #b8337a;
+				background: rgba(184, 51, 122, 0.1);
+			}
+			.alriune-best-record {
+				display: inline-flex;
+				align-items: center;
+				padding: 0.14rem 0.55rem;
+				font-family: var(--font-mono);
+				font-size: 0.7rem;
+				letter-spacing: 0.06em;
+				border: 1px solid var(--gold);
+				color: var(--gold);
+				background: var(--gold-soft);
+			}
+			.alriune-modes {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.5rem;
+			}
+			.alriune-mode-btn {
+				padding: 0.36rem 0.72rem;
+				font-family: var(--font-mono);
+				font-size: 0.72rem;
+				letter-spacing: 0.06em;
+				border: 1px solid var(--border);
+				background: var(--surface-subtle);
+				color: var(--ink-muted);
+				cursor: var(--cursor-pointer, pointer);
+				transition: border-color 140ms ease-out, color 140ms ease-out, background-color 140ms ease-out;
+			}
+			.alriune-mode-btn:hover:not(:disabled) {
+				border-color: var(--border-strong);
+				color: var(--ink-title);
+			}
+			.alriune-mode-btn.is-active {
+				border-color: var(--accent-bright);
+				background: var(--accent-soft);
+				color: var(--blueprint-light);
+			}
+			.alriune-mode-btn[data-alriune-mode='hard'].is-active {
+				border-color: #e879f9;
+				background: rgba(232, 121, 249, 0.16);
+				color: #f0abfc;
+			}
+			:global([data-theme='light']) .alriune-mode-btn[data-alriune-mode='hard'].is-active {
+				border-color: #a21caf;
+				color: #86198f;
+				background: rgba(162, 28, 175, 0.12);
+			}
+			.alriune-mode-btn:disabled {
+				opacity: 0.52;
+				cursor: not-allowed;
+			}
+
+			.alriune-hud {
+				display: grid;
+				grid-template-columns: auto 1fr auto;
+				align-items: center;
+				gap: 0.9rem;
+				padding: 0.62rem 0.85rem;
+				border: 1px solid var(--border);
+				background: var(--bg-deep);
+				font-family: var(--font-mono);
+				font-size: 0.74rem;
+			}
+			@keyframes alriuneHpHitShake {
+				0%, 100% {
+					transform: translateX(0);
+					color: var(--danger);
+				}
+				25% {
+					transform: translateX(-3px);
+					color: var(--danger);
+				}
+				50% {
+					transform: translateX(3px);
+					color: var(--danger);
+				}
+				75% {
+					transform: translateX(-2px);
+					color: var(--danger);
+				}
+			}
+			.alriune-hp-pips {
+				display: inline-flex;
+				align-items: center;
+				gap: 0.28rem;
+				color: var(--blueprint-light);
+				font-size: 0.88rem;
+				letter-spacing: 0.06em;
+			}
+			.alriune-hp-pips.is-hit {
+				animation: alriuneHpHitShake 260ms steps(2);
+			}
+			.alriune-hp-pips :global(.alriune-hp-pip) {
+				display: inline-block;
+				transition: opacity 150ms ease-out, color 150ms ease-out, transform 150ms ease-out;
+			}
+			.alriune-hp-pips :global(.alriune-hp-pip.is-lost) {
+				opacity: 0.32;
+				color: var(--danger);
+				transform: scale(0.88);
+			}
+			.alriune-hp-pips :global(.alriune-hp-num) {
+				margin-left: 0.25rem;
+				font-family: var(--font-mono);
+				font-size: 0.72rem;
+				font-variant-numeric: tabular-nums;
+				color: var(--ink-muted);
+			}
+			.alriune-boss-wrap {
+				display: flex;
+				flex-direction: column;
+				gap: 0.26rem;
+				min-width: 0;
+			}
+			.alriune-boss-label {
+				display: flex;
+				justify-content: space-between;
+				font-size: 0.66rem;
+				letter-spacing: 0.1em;
+				color: var(--ink-muted);
+			}
+			.alriune-boss-track {
+				position: relative;
+				height: 10px;
+				border: 1px solid var(--border-strong);
+				background: var(--surface-subtle);
+				overflow: hidden;
+			}
+			.alriune-boss-fill {
+				height: 100%;
+				width: 100%;
+				background: linear-gradient(90deg, #e06ca8 0%, #f472b6 55%, #e879f9 100%);
+				transition: width 110ms ease-out;
+			}
+			.alriune-boss-ticks {
+				position: absolute;
+				inset: 0;
+				pointer-events: none;
+			}
+			.alriune-boss-ticks :global(.alriune-boss-tick) {
+				position: absolute;
+				top: 0;
+				bottom: 0;
+				width: 1.5px;
+				background: rgba(255, 255, 255, 0.72);
+				box-shadow: 0 0 2px rgba(0, 0, 0, 0.6);
+			}
+			:global([data-theme='light']) .alriune-boss-ticks :global(.alriune-boss-tick) {
+				background: rgba(15, 23, 42, 0.55);
+			}
+			.alriune-hud-right {
+				display: inline-flex;
+				align-items: center;
+				gap: 0.55rem;
+				font-variant-numeric: tabular-nums;
+				color: var(--ink-title);
+			}
+			.alriune-reset-btn {
+				padding: 0.2rem 0.55rem;
+				font-family: var(--font-mono);
+				font-size: 0.68rem;
+				border: 1px solid var(--border);
+				background: var(--surface-subtle);
+				color: var(--ink-body);
+				cursor: var(--cursor-pointer, pointer);
+			}
+			.alriune-reset-btn:hover {
+				border-color: var(--border-strong);
+				color: var(--ink-title);
+			}
+
+			.alriune-arena {
+				position: relative;
+				width: 100%;
+				border: 1px solid var(--border-strong);
+				background: var(--bg-deep);
+				overflow: hidden;
+				touch-action: none;
+				user-select: none;
+			}
+			.alriune-canvas {
+				display: block;
+				width: 100%;
+				height: auto;
+				aspect-ratio: 760 / 390;
+				cursor: crosshair;
+			}
+			.alriune-overlay {
+				position: absolute;
+				inset: 0;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				gap: 0.85rem;
+				padding: 1.25rem;
+				text-align: center;
+				background: color-mix(in srgb, var(--bg-deep) 78%, transparent);
+				backdrop-filter: blur(2px);
+			}
+			.alriune-overlay-kicker {
+				font-family: var(--font-mono);
+				font-size: 0.7rem;
+				letter-spacing: 0.16em;
+				color: #f472b6;
+			}
+			.alriune-overlay-title {
+				margin: 0;
+				font-family: var(--font-serif);
+				font-size: clamp(1.2rem, 2.6vw, 1.6rem);
+				color: var(--ink-title);
+			}
+			.alriune-overlay-desc {
+				margin: 0;
+				max-width: 520px;
+				font-family: var(--font-mono);
+				font-size: 0.76rem;
+				line-height: 1.65;
+				color: var(--ink-body);
+			}
+			.alriune-overlay-actions {
+				display: flex;
+				flex-wrap: wrap;
+				justify-content: center;
+				gap: 0.75rem;
+				margin-top: 0.25rem;
+			}
+			.alriune-reward-box {
+				display: inline-flex;
+				align-items: center;
+				gap: 0.85rem;
+				padding: 0.72rem 1.05rem;
+				text-align: left;
+				border: 1px solid #e06ca8;
+				background: color-mix(in srgb, rgba(244, 114, 182, 0.14) 55%, var(--surface));
+				box-shadow: 0 0 22px rgba(244, 114, 182, 0.22), 0 0 12px rgba(45, 212, 191, 0.14);
+				clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+			}
+			.alriune-reward-icon {
+				flex-shrink: 0;
+				width: 44px;
+				height: 44px;
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				color: #f472b6;
+				border: 1px solid #2dd4bf;
+				background: rgba(45, 212, 191, 0.12);
+			}
+			.alriune-reward-body {
+				display: flex;
+				flex-direction: column;
+				gap: 0.14rem;
+			}
+			.alriune-reward-kicker {
+				font-family: var(--font-mono);
+				font-size: 0.62rem;
+				letter-spacing: 0.12em;
+				color: #2dd4bf;
+			}
+			.alriune-reward-title {
+				font-family: var(--font-serif);
+				font-size: 1.06rem;
+				font-weight: 700;
+				color: var(--ink-title);
+			}
+			.alriune-reward-desc {
+				font-size: 0.74rem;
+				color: var(--ink-body);
+			}
+			.alriune-touch-bar {
+				display: none;
+				justify-content: center;
+			}
+			.alriune-touch-slash {
+				width: 100%;
+				justify-content: center;
+			}
+
 			@media (max-width: 720px) {
 				.lab-grid {
 					grid-template-columns: 1fr;
+				}
+				.alriune-hud {
+					grid-template-columns: 1fr auto;
+					row-gap: 0.55rem;
+				}
+				.alriune-boss-wrap {
+					grid-column: 1 / -1;
+					order: 3;
+				}
+				.alriune-touch-bar {
+					display: flex;
+				}
+			}
+			@media (hover: none) and (pointer: coarse) {
+				.alriune-touch-bar {
+					display: flex;
 				}
 			}
 		</style>
@@ -107,38 +610,2642 @@ import { SITE_TITLE } from '../consts';
 					</div>
 					<h2 style="margin: 0; font-size: 1.25rem;">线框抖动频率调试</h2>
 					<div class="lab-stage">
-						<div class="lab-demo-frame" id="lab-boil-box">WIREFRAME</div>
+						<div class="lab-demo-frame" id="lab-boil-box">
+							<canvas class="lab-static-canvas" id="lab-static-canvas" aria-hidden="true" hidden></canvas>
+							<span class="lab-demo-label" id="lab-boil-label">WIREFRAME</span>
+						</div>
 					</div>
 					<div class="lab-controls">
 						<label class="lab-control-row">
 							<span>周期</span>
 							<input id="lab-boil-range" type="range" min="180" max="900" step="20" value="420" />
-							<span id="lab-boil-val">420ms</span>
+							<span class="lab-boil-val" id="lab-boil-val">420ms</span>
 						</label>
+						<div class="lab-tune-actions" id="lab-tune-actions" hidden>
+							<div class="lab-step-group" id="lab-step-group">
+								<button type="button" class="lab-mini-btn" id="lab-step-minus" aria-label="频率减 1">−</button>
+								<button type="button" class="lab-mini-btn" id="lab-step-plus" aria-label="频率加 1">+</button>
+							</div>
+							<button type="button" class="lab-mini-btn" id="lab-boil-reset" hidden>↻ 复位</button>
+						</div>
 					</div>
 					<p class="lab-tip">拖动滑块实时调节 <code>lineBoil</code> 三帧滤镜切换周期，感受不同手绘帧率气质。</p>
+				</section>
+
+				<section class="schema-panel lab-card lab-card--wide" id="alriune-panel" hidden>
+					<div class="alriune-header">
+						<div class="alriune-title-group">
+							<div class="schema-kicker" style="margin-bottom: 0;">
+								<span class="dot" aria-hidden="true"></span>
+								<span>T-04-53 // FAINT AROMA · 余香与尘土</span>
+							</div>
+							<div class="alriune-meta-row">
+								<h2 style="margin: 0; font-size: 1.32rem;">生于尘土 · 恍惚的终局</h2>
+								<span class="alriune-badge-owned" id="alriune-owned-badge" hidden>
+									<FragmentIcon name="floral-shoes" size={14} />
+									<span>遗物：花鞋</span>
+								</span>
+								<span class="alriune-best-record" id="alriune-best-badge" hidden>★ 秋日最短驻留 00.0s</span>
+							</div>
+						</div>
+						<div class="alriune-modes" role="tablist" aria-label="难度选择">
+							<button type="button" class="alriune-mode-btn is-active" data-alriune-mode="normal">
+								Ⅰ · 春日的起源
+							</button>
+							<button
+								type="button"
+								class="alriune-mode-btn"
+								data-alriune-mode="hard"
+								id="alriune-hard-btn"
+								disabled
+								title="见证「Ⅰ · 春日的起源」归于尘土后解锁"
+							>
+								🔒 Ⅱ · 秋日的消逝
+							</button>
+						</div>
+					</div>
+
+					<div class="alriune-hud">
+						<div class="alriune-hp-pips" id="alriune-player-hp" aria-label="操作员理智"></div>
+						<div class="alriune-boss-wrap">
+							<div class="alriune-boss-label">
+								<span>T-04-53 // 爱娜温 · 无目瓷偶</span>
+								<span id="alriune-boss-hp-text">100 / 100</span>
+							</div>
+							<div class="alriune-boss-track">
+								<div class="alriune-boss-fill" id="alriune-boss-fill"></div>
+								<div class="alriune-boss-ticks" id="alriune-boss-ticks"></div>
+							</div>
+						</div>
+						<div class="alriune-hud-right">
+							<span id="alriune-timer">00.0s</span>
+							<button type="button" class="alriune-reset-btn" id="alriune-reset-btn">↻ 重置</button>
+						</div>
+					</div>
+
+					<div class="alriune-arena" id="alriune-arena">
+						<canvas
+							id="alriune-canvas"
+							class="alriune-canvas"
+							width="760"
+							height="390"
+							aria-label="爱娜温花瓣弹幕镇压画布"
+						></canvas>
+						<div class="alriune-overlay" id="alriune-overlay">
+							<span class="alriune-overlay-kicker" id="alriune-ov-kicker">OBSERVATION I // 春日的起源</span>
+							<h3 class="alriune-overlay-title" id="alriune-ov-title">空洞眼窝里盛放的余香</h3>
+							<div class="alriune-reward-box" id="alriune-reward-box" hidden>
+								<span class="alriune-reward-icon" aria-hidden="true">
+									<FragmentIcon name="floral-shoes" size={28} />
+								</span>
+								<div class="alriune-reward-body">
+									<span class="alriune-reward-kicker" id="alriune-reward-kicker">FRAGMENT ACQUIRED // 尘土遗物</span>
+									<span class="alriune-reward-title" id="alriune-reward-title">拾获「花鞋」</span>
+									<span class="alriune-reward-desc" id="alriune-reward-desc">在爱娜温曾存在的地方，留下了一双花鞋。</span>
+								</div>
+							</div>
+							<p class="alriune-overlay-desc" id="alriune-ov-desc">
+								被遗弃在幽暗森林的人偶失去了寄宿灵魂的双眼，瓷裂却被繁花填满。顺着飘来的花瓣追上那道似逃避又似引诱的身影吧——在帷幕合拢、将一切拖入泥土之前。（WASD / 拖拽 穿行 · 贴近按 空格 / 点击 斩断花枝）
+							</p>
+							<div class="alriune-overlay-actions" id="alriune-ov-actions">
+								<button type="button" class="btn btn-primary" id="alriune-start-btn">踏入馨香 →</button>
+							</div>
+						</div>
+					</div>
+
+					<div class="alriune-touch-bar">
+						<button type="button" class="btn btn-primary alriune-touch-slash" id="alriune-touch-slash">
+							⚔ 斩断花枝
+						</button>
+					</div>
+
+					<p class="lab-tip">
+						观测记录（T-04-53）：表面光滑如瓷的无目人偶看似在逃避，又似在引诱。贴近获取「赎罪之冠」锁定后即可挥砍；当帽顶三瓣花期将满、双侧花幕合拢释放《恍惚的终局》时，请退入 <code>COVER</code> 掩体阴影隔绝余香（或贴身连斩两刀折断帷幕）。当她归于泥土后，拾起原地留下的「花鞋」即可开启「Ⅱ · 秋日的消逝」。
+					</p>
 				</section>
 			</div>
 		</main>
 
+		<div class="signal-lock-modal" id="signal-lock-modal" role="dialog" aria-modal="true" hidden>
+			<div class="signal-lock-card">
+				<span class="signal-lock-kicker">SIGNAL LOCKED // T-04-53</span>
+				<p class="signal-lock-text">花香馥郁，前方似乎出现了一个粉色的身影</p>
+				<span class="signal-lock-hint">点击任意处立即继续</span>
+			</div>
+		</div>
+
 		<script is:inline>
 			(() => {
-				const bindLab = () => {
+				const DISCOVERED_KEY = 'schema_alriune_discovered_v1';
+				const HARD_UNLOCK_KEY = 'schema_alriune_hard_v1';
+				const BEST_HARD_KEY = 'schema_alriune_best_hard_ms';
+				const W = 760;
+				const H = 390;
+				const SLASH_RADIUS = 72;
+				const SLASH_COOLDOWN = 0.24;
+				const SLASH_DURATION = 0.14;
+				const PLAYER_SPEED = 225;
+				const PLAYER_RADIUS = 10;
+				const PETAL_HIT_RADIUS = 4.5;
+				const IFRAME_DURATION = 0.95;
+
+				const MODES = {
+					normal: {
+						label: 'Ⅰ · 春日的起源',
+						bossHp: 100,
+						playerDmg: 13,
+						playerHp: 5,
+						thresholds: [0.75, 0.5, 0.25],
+						burstCount: 10,
+						curtainCooldown: 6.8,
+						curtainCharge: 1.65,
+					},
+					hard: {
+						label: 'Ⅱ · 秋日的消逝',
+						bossHp: 160,
+						playerDmg: 12,
+						playerHp: 3,
+						thresholds: [0.8, 0.6, 0.4, 0.2],
+						burstCount: 16,
+						curtainCooldown: 5.4,
+						curtainCharge: 1.3,
+					},
+				};
+
+				const OBSTACLES = [
+					{ x: 192, y: 74, w: 46, h: 62, kind: 'cover' },
+					{ x: 214, y: 254, w: 54, h: 46, kind: 'cover' },
+					{ x: 500, y: 74, w: 54, h: 46, kind: 'cover' },
+					{ x: 520, y: 248, w: 46, h: 64, kind: 'cover' },
+					{ x: 356, y: 174, w: 48, h: 42, kind: 'obstacle' },
+				];
+
+				const pointInRect = (px, py, r, pad = 0) =>
+					px >= r.x - pad && px <= r.x + r.w + pad && py >= r.y - pad && py <= r.y + r.h + pad;
+
+				// 线段与矩形相交检测（用于花帘攻击掩体遮挡判定）
+				const segmentIntersectsRect = (x1, y1, x2, y2, r, pad = 0) => {
+					const minX = r.x - pad;
+					const maxX = r.x + r.w + pad;
+					const minY = r.y - pad;
+					const maxY = r.y + r.h + pad;
+					let t0 = 0;
+					let t1 = 1;
+					const dx = x2 - x1;
+					const dy = y2 - y1;
+					const checks = [
+						[-dx, x1 - minX],
+						[dx, maxX - x1],
+						[-dy, y1 - minY],
+						[dy, maxY - y1],
+					];
+					for (let i = 0; i < checks.length; i += 1) {
+						const p = checks[i][0];
+						const q = checks[i][1];
+						if (Math.abs(p) < 1e-8) {
+							if (q < 0) return false;
+						} else {
+							const t = q / p;
+							if (p < 0) {
+								if (t > t1) return false;
+								if (t > t0) t0 = t;
+							} else {
+								if (t < t0) return false;
+								if (t < t1) t1 = t;
+							}
+						}
+					}
+					return t0 <= t1;
+				};
+
+				const findBlockingCover = (bx, by, px, py) => {
+					for (let i = 0; i < OBSTACLES.length; i += 1) {
+						const ob = OBSTACLES[i];
+						if (ob.kind !== 'cover') continue;
+						if (segmentIntersectsRect(bx, by, px, py, ob, 5)) {
+							return ob;
+						}
+					}
+					return null;
+				};
+
+				const isAlriuneDiscovered = () => {
+					try {
+						if (localStorage.getItem(DISCOVERED_KEY) === '1') return true;
+						const hasShoes = Boolean(
+							window.__schemaFragments && window.__schemaFragments.has('floral-shoes'),
+						);
+						const hasHard = localStorage.getItem(HARD_UNLOCK_KEY) === '1';
+						if (hasShoes || hasHard) {
+							localStorage.setItem(DISCOVERED_KEY, '1');
+							return true;
+						}
+					} catch (_) {}
+					return false;
+				};
+
+				const revealAlriunePanel = (scrollIntoView) => {
+					const panel = document.getElementById('alriune-panel');
+					if (!panel) return;
+					const wasHidden = panel.hidden;
+					panel.hidden = false;
+					if (wasHidden) {
+						panel.classList.remove('is-just-discovered');
+						void panel.offsetWidth;
+						panel.classList.add('is-just-discovered');
+						mountAlriune();
+					} else if (!window.__alriuneCleanup) {
+						mountAlriune();
+					}
+					if (scrollIntoView) {
+						window.setTimeout(() => {
+							panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+						}, 80);
+					}
+				};
+
+				const bindLabBoil = () => {
+					if (window.__labBoilCleanup) {
+						window.__labBoilCleanup();
+					}
 					const range = document.getElementById('lab-boil-range');
 					const val = document.getElementById('lab-boil-val');
 					const box = document.getElementById('lab-boil-box');
-					if (!range || !val || !box || range.dataset.bound === '1') return;
-					range.dataset.bound = '1';
-					range.addEventListener('input', () => {
-						const ms = `${range.value}ms`;
-						val.textContent = ms;
-						box.style.setProperty('--lab-boil-ms', ms);
-					});
+					const labelEl = document.getElementById('lab-boil-label');
+					const staticCanvas = document.getElementById('lab-static-canvas');
+					const tuneActions = document.getElementById('lab-tune-actions');
+					const stepMinus = document.getElementById('lab-step-minus');
+					const stepPlus = document.getElementById('lab-step-plus');
+					const resetBtn = document.getElementById('lab-boil-reset');
+					const lockModal = document.getElementById('signal-lock-modal');
+					if (
+						!(range instanceof HTMLInputElement) ||
+						!val ||
+						!box ||
+						!labelEl ||
+						!(staticCanvas instanceof HTMLCanvasElement)
+					) {
+						return;
+					}
+
+					const sctx = staticCanvas.getContext('2d');
+					let boilMode = 'normal'; // normal | tuning | locked
+					let lastExtreme = ''; // 'min' | 'max' | ''
+					let altCount = 0;
+					let altResetTimer = 0;
+					let staticRaf = 0;
+					let overlayRaf = 0;
+					let lockAdvanceTimer = 0;
+					let overflowPetals = [];
+					let spawnAccum = 0;
+					let lastOverlayTime = 0;
+
+					// 独立覆盖层 Canvas：让花瓣突破方框、卡片边界自然飘散
+					const overlayCanvas = document.createElement('canvas');
+					overlayCanvas.className = 'lab-petal-overflow-canvas';
+					overlayCanvas.setAttribute('aria-hidden', 'true');
+					overlayCanvas.style.cssText =
+						'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:40;';
+					document.body.appendChild(overlayCanvas);
+					const octx = overlayCanvas.getContext('2d');
+
+					const resizeOverlayCanvas = () => {
+						const vw = window.innerWidth;
+						const vh = window.innerHeight;
+						const dpr = Math.min(window.devicePixelRatio || 1, 2);
+						overlayCanvas.width = Math.round(vw * dpr);
+						overlayCanvas.height = Math.round(vh * dpr);
+						if (octx) octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+					};
+					resizeOverlayCanvas();
+
+					const resizeStaticCanvas = () => {
+						const rect = box.getBoundingClientRect();
+						const cw = Math.max(120, Math.round(rect.width || 168));
+						const ch = Math.max(82, Math.round(rect.height || 92));
+						const dpr = Math.min(window.devicePixelRatio || 1, 2);
+						staticCanvas.width = Math.round(cw * dpr);
+						staticCanvas.height = Math.round(ch * dpr);
+						if (sctx) sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+						return { cw, ch };
+					};
+
+					const handleBoilResize = () => {
+						resizeStaticCanvas();
+						resizeOverlayCanvas();
+					};
+
+					const stopStaticLoop = () => {
+						if (staticRaf) {
+							window.cancelAnimationFrame(staticRaf);
+							staticRaf = 0;
+						}
+					};
+
+					const stopOverlayLoop = () => {
+						if (overlayRaf) {
+							window.cancelAnimationFrame(overlayRaf);
+							overlayRaf = 0;
+						}
+					};
+
+					const getBoilPetalColors = () => {
+						const pal = getThemePalette();
+						return {
+							pink: pal.petalPink,
+							pinkVein: pal.petalPinkVein,
+							teal: pal.petalTeal,
+							tealVein: pal.petalTealVein,
+						};
+					};
+
+					const spawnOverflowPetal = (rect, prox, burst) => {
+						const isEdge = !burst && Math.random() < 0.45;
+						let sx = rect.left + Math.random() * rect.width;
+						let sy = rect.top + Math.random() * rect.height;
+						if (isEdge) {
+							const side = Math.floor(Math.random() * 4);
+							if (side === 0) sy = rect.top;
+							else if (side === 1) sx = rect.right;
+							else if (side === 2) sy = rect.bottom;
+							else sx = rect.left;
+						}
+
+						const cx = rect.left + rect.width / 2;
+						const cy = rect.top + rect.height / 2;
+						const outAngle = burst
+							? Math.random() * Math.PI * 2
+							: Math.atan2(sy - cy, sx - cx) + (Math.random() - 0.5) * 1.1;
+						const speed = burst
+							? 55 + Math.random() * 145
+							: 22 + prox * 58 + Math.random() * (18 + prox * 32);
+						const life = burst
+							? 2.2 + Math.random() * 1.5
+							: 0.9 + prox * 2.1 + Math.random() * 0.7;
+
+						overflowPetals.push({
+							x: sx,
+							y: sy,
+							originX: cx,
+							originY: cy,
+							vx: Math.cos(outAngle) * speed,
+							vy: Math.sin(outAngle) * speed + (burst ? 12 : -4),
+							rot: Math.random() * Math.PI * 2,
+							spin: (Math.random() - 0.5) * 2.8,
+							flutter: Math.random() * Math.PI * 2,
+							swayPhase: Math.random() * Math.PI * 2,
+							size: burst ? 5.2 + Math.random() * 2.8 : 4.2 + prox * 2.4 + Math.random() * 1.4,
+							maxDist: burst ? 9999 : Math.max(rect.width, rect.height) * (0.55 + prox * 2.2),
+							life,
+							maxLife: life,
+							teal: Math.random() < 0.5,
+						});
+					};
+
+					const drawOverlayLoop = (now) => {
+						if (!document.body.contains(overlayCanvas)) {
+							stopOverlayLoop();
+							return;
+						}
+						if (!lastOverlayTime) lastOverlayTime = now;
+						const dt = Math.min(0.05, Math.max(0.001, (now - lastOverlayTime) / 1000));
+						lastOverlayTime = now;
+
+						const vw = window.innerWidth;
+						const vh = window.innerHeight;
+						const rect = box.getBoundingClientRect();
+						const v = Number(range.value);
+						const dist = Math.abs(v - 453);
+						const prox = boilMode === 'locked' ? 1 : boilMode === 'tuning' && dist <= 140 ? 1 - dist / 140 : 0;
+
+						// 按 dist <= 140 严格控制花瓣生成（dist > 140 保持 0 生成）
+						if (boilMode === 'tuning' && dist <= 140 && prox > 0) {
+							const rate = 2.5 + prox * 16;
+							const cap = Math.round(6 + prox * 36);
+							spawnAccum += dt * rate;
+							while (spawnAccum >= 1) {
+								spawnAccum -= 1;
+								if (overflowPetals.length < cap) {
+									spawnOverflowPetal(rect, prox, false);
+								}
+							}
+						} else if (boilMode === 'locked') {
+							// 锁频后持续轻柔余香飘瓣
+							spawnAccum += dt * 7;
+							while (spawnAccum >= 1) {
+								spawnAccum -= 1;
+								if (overflowPetals.length < 48) {
+									spawnOverflowPetal(rect, 0.85, false);
+								}
+							}
+						}
+
+						if (octx) {
+							octx.clearRect(0, 0, vw, vh);
+							const colors = getBoilPetalColors();
+							const next = [];
+							for (let i = 0; i < overflowPetals.length; i += 1) {
+								const p = overflowPetals[i];
+								p.flutter += dt * 5.8;
+								p.swayPhase += dt * 2.4;
+								p.rot += p.spin * dt;
+								p.x += (p.vx + Math.sin(p.swayPhase) * 18) * dt;
+								p.y += (p.vy + 14 + Math.cos(p.swayPhase * 0.8) * 8) * dt;
+								p.vx *= 0.988;
+								p.vy *= 0.988;
+								p.life -= boilMode === 'normal' ? dt * 1.9 : dt;
+
+								const fromBox = Math.hypot(p.x - p.originX, p.y - p.originY);
+								const distFade =
+									fromBox > p.maxDist ? Math.max(0, 1 - (fromBox - p.maxDist) / 48) : 1;
+								const lifeAlpha = Math.max(0, Math.min(1, p.life / Math.min(0.65, p.maxLife)));
+								const alpha = lifeAlpha * distFade * 0.92;
+
+								if (p.life <= 0 || alpha <= 0.02 || p.x < -30 || p.x > vw + 30 || p.y < -30 || p.y > vh + 30) {
+									continue;
+								}
+
+								const scaleY = 0.48 + 0.52 * Math.abs(Math.cos(p.flutter));
+								octx.save();
+								octx.globalAlpha = alpha;
+								octx.translate(p.x, p.y);
+								octx.rotate(p.rot);
+								octx.scale(1, scaleY);
+								octx.fillStyle = p.teal ? colors.teal : colors.pink;
+								octx.beginPath();
+								octx.moveTo(p.size, 0);
+								octx.quadraticCurveTo(p.size * 0.12, -p.size * 0.6, -p.size * 0.72, -p.size * 0.16);
+								octx.lineTo(-p.size * 0.5, 0);
+								octx.lineTo(-p.size * 0.72, p.size * 0.16);
+								octx.quadraticCurveTo(p.size * 0.12, p.size * 0.6, p.size, 0);
+								octx.closePath();
+								octx.fill();
+
+								octx.strokeStyle = p.teal ? colors.tealVein : colors.pinkVein;
+								octx.lineWidth = 0.65;
+								octx.globalAlpha = alpha * 0.7;
+								octx.beginPath();
+								octx.moveTo(-p.size * 0.45, 0);
+								octx.lineTo(p.size * 0.72, 0);
+								octx.stroke();
+								octx.restore();
+
+								next.push(p);
+							}
+							overflowPetals = next;
+						}
+
+						if (boilMode === 'normal' && overflowPetals.length === 0) {
+							if (octx) octx.clearRect(0, 0, vw, vh);
+							stopOverlayLoop();
+							return;
+						}
+						overlayRaf = window.requestAnimationFrame(drawOverlayLoop);
+					};
+
+					const ensureOverlayLoop = () => {
+						if (!overlayRaf) {
+							lastOverlayTime = 0;
+							overlayRaf = window.requestAnimationFrame(drawOverlayLoop);
+						}
+					};
+
+					const drawStaticFrame = () => {
+						if (!document.body.contains(staticCanvas) || boilMode === 'normal') {
+							stopStaticLoop();
+							return;
+						}
+						const rect = box.getBoundingClientRect();
+						const cw = Math.max(120, Math.round(rect.width || 168));
+						const ch = Math.max(82, Math.round(rect.height || 92));
+						const isLight = document.documentElement.dataset.theme === 'light';
+						const v = Number(range.value);
+						const dist = Math.abs(v - 453);
+						const prox = boilMode === 'locked' ? 1 : dist <= 140 ? 1 - dist / 140 : 0;
+
+						if (sctx) {
+							sctx.fillStyle = isLight ? '#d8e0ec' : '#090b10';
+							sctx.fillRect(0, 0, cw, ch);
+
+							// 雪花噪点（靠近 453 衰减，locked 迅速退散）
+							const noiseAlpha = boilMode === 'locked' ? 0.08 : 0.42 - prox * 0.24;
+							const grainCount = boilMode === 'locked' ? 40 : Math.round(280 - prox * 120);
+							for (let i = 0; i < grainCount; i += 1) {
+								const gx = Math.random() * cw;
+								const gy = Math.random() * ch;
+								const lum = Math.random() > 0.5 ? 255 : isLight ? 40 : 120;
+								sctx.fillStyle = `rgba(${lum}, ${lum}, ${lum}, ${Math.random() * noiseAlpha})`;
+								sctx.fillRect(gx, gy, 2, 1.5);
+							}
+
+							// 偶尔横向信号撕裂线
+							if (boilMode === 'tuning' && Math.random() < 0.22) {
+								const ty = Math.random() * ch;
+								sctx.fillStyle =
+									Math.random() < 0.5
+										? 'rgba(244, 114, 182, 0.24)'
+										: 'rgba(45, 212, 191, 0.2)';
+								sctx.fillRect(0, ty, cw, 2);
+							}
+
+							// 粉绿余香光晕与锁定粉色剪影
+							if (prox > 0) {
+								const g = sctx.createRadialGradient(cw / 2, ch / 2, 4, cw / 2, ch / 2, cw * 0.55);
+								g.addColorStop(0, `rgba(244, 114, 182, ${prox * (boilMode === 'locked' ? 0.44 : 0.24)})`);
+								g.addColorStop(0.65, `rgba(45, 212, 191, ${prox * (boilMode === 'locked' ? 0.26 : 0.14)})`);
+								g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+								sctx.fillStyle = g;
+								sctx.fillRect(0, 0, cw, ch);
+							}
+
+							if (boilMode === 'locked') {
+								sctx.save();
+								sctx.fillStyle = 'rgba(249, 168, 212, 0.55)';
+								sctx.beginPath();
+								sctx.ellipse(cw / 2, ch / 2 - 12, 16, 4.2, 0, 0, Math.PI * 2);
+								sctx.fill();
+								sctx.beginPath();
+								sctx.ellipse(cw / 2, ch / 2 + 2, 9, 12, 0, 0, Math.PI * 2);
+								sctx.fill();
+								sctx.restore();
+							}
+						}
+						staticRaf = window.requestAnimationFrame(drawStaticFrame);
+					};
+
+					const finishLockTransition = () => {
+						if (lockAdvanceTimer) {
+							window.clearTimeout(lockAdvanceTimer);
+							lockAdvanceTimer = 0;
+						}
+						if (lockModal) lockModal.hidden = true;
+						try {
+							localStorage.setItem(DISCOVERED_KEY, '1');
+						} catch (_) {}
+						revealAlriunePanel(true);
+					};
+
+					const enterLocked = () => {
+						if (boilMode === 'locked') return;
+						boilMode = 'locked';
+						range.value = '453';
+						range.disabled = true;
+						if (stepMinus instanceof HTMLButtonElement) stepMinus.disabled = true;
+						if (stepPlus instanceof HTMLButtonElement) stepPlus.disabled = true;
+						if (resetBtn) resetBtn.hidden = false;
+						val.textContent = '453 [LOCKED]';
+						val.classList.add('is-locked');
+						box.classList.remove('is-tuning', 'is-glitch');
+						box.classList.add('is-locked');
+						labelEl.textContent = 'T-04-53';
+
+						// 锁频瞬间从方框位置向四周爆发粉绿花瓣雨
+						const rect = box.getBoundingClientRect();
+						for (let i = 0; i < 36; i += 1) {
+							spawnOverflowPetal(rect, 1, true);
+						}
+						ensureOverlayLoop();
+
+						if (lockModal) lockModal.hidden = false;
+						if (lockAdvanceTimer) window.clearTimeout(lockAdvanceTimer);
+						lockAdvanceTimer = window.setTimeout(finishLockTransition, 1600);
+					};
+
+					const enterTuning = () => {
+						if (boilMode !== 'normal') return;
+						boilMode = 'tuning';
+						range.step = '1';
+						range.disabled = false;
+						if (stepMinus instanceof HTMLButtonElement) stepMinus.disabled = false;
+						if (stepPlus instanceof HTMLButtonElement) stepPlus.disabled = false;
+						if (tuneActions) tuneActions.hidden = false;
+						if (resetBtn) resetBtn.hidden = false;
+						staticCanvas.hidden = false;
+						box.classList.remove('is-glitch');
+						box.classList.add('is-tuning');
+						labelEl.textContent = 'NO SIGNAL';
+						spawnAccum = 0;
+						val.textContent = `${range.value}Hz`;
+						val.classList.remove('is-locked');
+						resizeStaticCanvas();
+						resizeOverlayCanvas();
+						stopStaticLoop();
+						staticRaf = window.requestAnimationFrame(drawStaticFrame);
+						ensureOverlayLoop();
+					};
+
+					const resetBoilToNormal = () => {
+						stopStaticLoop();
+						if (lockAdvanceTimer) {
+							window.clearTimeout(lockAdvanceTimer);
+							lockAdvanceTimer = 0;
+						}
+						if (lockModal) lockModal.hidden = true;
+						boilMode = 'normal';
+						lastExtreme = '';
+						altCount = 0;
+						spawnAccum = 0;
+						if (altResetTimer) {
+							window.clearTimeout(altResetTimer);
+							altResetTimer = 0;
+						}
+						range.disabled = false;
+						range.step = '20';
+						range.value = '420';
+						box.classList.remove('is-tuning', 'is-locked', 'is-glitch');
+						box.style.borderColor = '';
+						box.style.setProperty('--lab-boil-ms', '420ms');
+						staticCanvas.hidden = true;
+						labelEl.textContent = 'WIREFRAME';
+						val.textContent = '420ms';
+						val.classList.remove('is-locked');
+						if (tuneActions) tuneActions.hidden = true;
+						if (resetBtn) resetBtn.hidden = true;
+						// 若仍有飘散花瓣，让覆盖层循环继续将其自然淡出并自动停止
+						if (overflowPetals.length > 0) {
+							ensureOverlayLoop();
+						}
+					};
+
+					const onRangeInput = () => {
+						const v = Number(range.value);
+						if (boilMode === 'normal') {
+							const ms = `${v}ms`;
+							val.textContent = ms;
+							box.style.setProperty('--lab-boil-ms', ms);
+
+							let curExtreme = '';
+							if (v <= 180) curExtreme = 'min';
+							else if (v >= 900) curExtreme = 'max';
+
+							if (curExtreme && curExtreme !== lastExtreme) {
+								lastExtreme = curExtreme;
+								altCount += 1;
+								if (altResetTimer) window.clearTimeout(altResetTimer);
+								altResetTimer = window.setTimeout(() => {
+									altCount = 0;
+									lastExtreme = '';
+									altResetTimer = 0;
+								}, 12000);
+
+								if (altCount === 2 || altCount === 3) {
+									box.classList.remove('is-glitch');
+									void box.offsetWidth;
+									box.classList.add('is-glitch');
+								} else if (altCount >= 4) {
+									enterTuning();
+								}
+							}
+						} else if (boilMode === 'tuning') {
+							val.textContent = `${v}Hz`;
+							const dist = Math.abs(v - 453);
+							if (dist <= 140) {
+								const prox = 1 - dist / 140;
+								box.style.borderColor =
+									prox > 0.6 ? '#f472b6' : prox > 0.25 ? '#2dd4bf' : '';
+							} else {
+								box.style.borderColor = '';
+							}
+							if (v === 453) {
+								enterLocked();
+							}
+						}
+					};
+
+					const onStep = (delta) => {
+						if (boilMode !== 'tuning') return;
+						const next = Math.max(180, Math.min(900, Number(range.value) + delta));
+						range.value = String(next);
+						onRangeInput();
+					};
+
+					const onMinus = () => onStep(-1);
+					const onPlus = () => onStep(1);
+					const onModalClick = () => finishLockTransition();
+
+					range.addEventListener('input', onRangeInput);
+					if (stepMinus) stepMinus.addEventListener('click', onMinus);
+					if (stepPlus) stepPlus.addEventListener('click', onPlus);
+					if (resetBtn) resetBtn.addEventListener('click', resetBoilToNormal);
+					if (lockModal) lockModal.addEventListener('click', onModalClick);
+					window.addEventListener('resize', handleBoilResize);
+
+					window.__labBoilCleanup = () => {
+						stopStaticLoop();
+						stopOverlayLoop();
+						overflowPetals = [];
+						if (overlayCanvas.parentNode) {
+							overlayCanvas.parentNode.removeChild(overlayCanvas);
+						}
+						if (altResetTimer) window.clearTimeout(altResetTimer);
+						if (lockAdvanceTimer) window.clearTimeout(lockAdvanceTimer);
+						range.removeEventListener('input', onRangeInput);
+						if (stepMinus) stepMinus.removeEventListener('click', onMinus);
+						if (stepPlus) stepPlus.removeEventListener('click', onPlus);
+						if (resetBtn) resetBtn.removeEventListener('click', resetBoilToNormal);
+						if (lockModal) lockModal.removeEventListener('click', onModalClick);
+						window.removeEventListener('resize', handleBoilResize);
+						window.__labBoilCleanup = null;
+					};
 				};
-				bindLab();
+
+				const readHardUnlocked = () => {
+					try {
+						if (localStorage.getItem(HARD_UNLOCK_KEY) === '1') return true;
+					} catch (_) {}
+					return Boolean(window.__schemaFragments && window.__schemaFragments.has('floral-shoes'));
+				};
+
+				const readBestHard = () => {
+					try {
+						const n = Number(localStorage.getItem(BEST_HARD_KEY) || '0');
+						return Number.isFinite(n) && n > 0 ? n : 0;
+					} catch (_) {
+						return 0;
+					}
+				};
+
+				const getThemePalette = () => {
+					const t = document.documentElement.dataset.theme;
+					if (t === 'light') {
+						return {
+							bg: '#e8eef7',
+							grid: 'rgba(20, 50, 200, 0.08)',
+							border: 'rgba(15, 23, 42, 0.25)',
+							player: '#1432c8',
+							playerFill: '#f8fafd',
+							boss: '#b8337a',
+							bossFill: '#fdf2f8',
+							ring: 'rgba(184, 51, 122, 0.38)',
+							amber: '#c86414',
+							slash: '#1e3bff',
+							text: '#0f172a',
+							muted: '#5c6b82',
+							petalPink: '#e64980',
+							petalPinkVein: '#ffe4ef',
+							petalTeal: '#0d9488',
+							petalTealVein: '#ccfbf1',
+						};
+					}
+					if (t === 'crimson') {
+						return {
+							bg: '#080406',
+							grid: 'rgba(255, 42, 68, 0.08)',
+							border: 'rgba(255, 56, 76, 0.34)',
+							player: '#7ce8ff',
+							playerFill: '#0e1920',
+							boss: '#ff70a6',
+							bossFill: '#240b16',
+							ring: 'rgba(255, 92, 138, 0.42)',
+							amber: '#ff9b26',
+							slash: '#ff2e43',
+							text: '#f6eef0',
+							muted: '#9b838b',
+							petalPink: '#ff6b9d',
+							petalPinkVein: '#ffe4ef',
+							petalTeal: '#34e8d1',
+							petalTealVein: '#ccfbf1',
+						};
+					}
+					return {
+						bg: '#0b0e14',
+						grid: 'rgba(143, 166, 255, 0.075)',
+						border: 'rgba(242, 245, 252, 0.22)',
+						player: '#8fa6ff',
+						playerFill: '#121826',
+						boss: '#f9a8d4',
+						bossFill: '#231320',
+						ring: 'rgba(244, 114, 182, 0.36)',
+						amber: '#f2993a',
+						slash: '#f4f6fc',
+						text: '#f4f6fc',
+						muted: '#8a93a6',
+						petalPink: '#ff8db8',
+						petalPinkVein: '#ffe4ef',
+						petalTeal: '#2dd4bf',
+						petalTealVein: '#ccfbf1',
+					};
+				};
+
+				const mountAlriune = () => {
+					const canvas = document.getElementById('alriune-canvas');
+					if (!(canvas instanceof HTMLCanvasElement)) return;
+					if (window.__alriuneCleanup) {
+						window.__alriuneCleanup();
+					}
+
+					const ctx = canvas.getContext('2d');
+					if (!ctx) return;
+
+					const ownedBadge = document.getElementById('alriune-owned-badge');
+					const bestBadge = document.getElementById('alriune-best-badge');
+					const hardBtn = document.getElementById('alriune-hard-btn');
+					const modeBtns = Array.from(document.querySelectorAll('[data-alriune-mode]'));
+					const hpPipsEl = document.getElementById('alriune-player-hp');
+					const bossFillEl = document.getElementById('alriune-boss-fill');
+					const bossHpText = document.getElementById('alriune-boss-hp-text');
+					const bossTicksEl = document.getElementById('alriune-boss-ticks');
+					const timerEl = document.getElementById('alriune-timer');
+					const resetBtn = document.getElementById('alriune-reset-btn');
+					const touchSlashBtn = document.getElementById('alriune-touch-slash');
+					const overlay = document.getElementById('alriune-overlay');
+					const ovKicker = document.getElementById('alriune-ov-kicker');
+					const ovTitle = document.getElementById('alriune-ov-title');
+					const ovDesc = document.getElementById('alriune-ov-desc');
+					const ovActions = document.getElementById('alriune-ov-actions');
+					const rewardBox = document.getElementById('alriune-reward-box');
+					const rewardKicker = document.getElementById('alriune-reward-kicker');
+					const rewardTitle = document.getElementById('alriune-reward-title');
+					const rewardDesc = document.getElementById('alriune-reward-desc');
+
+					let dpr = Math.min(window.devicePixelRatio || 1, 2);
+					const setupCanvas = () => {
+						dpr = Math.min(window.devicePixelRatio || 1, 2);
+						canvas.width = Math.round(W * dpr);
+						canvas.height = Math.round(H * dpr);
+						ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+					};
+					setupCanvas();
+
+					let mode = 'normal';
+					let state = 'idle'; // idle | playing | pickup | win | lose
+					let elapsed = 0;
+					let rafId = 0;
+					let lastTime = 0;
+					let screenShake = 0;
+					let droppedShoes = null;
+
+					const keys = new Set();
+					let pointerDown = false;
+					let pointerMoved = false;
+					let pointerStartX = 0;
+					let pointerStartY = 0;
+					let pointerX = 0;
+					let pointerY = 0;
+
+					const player = {
+						x: 88,
+						y: H / 2,
+						hp: 5,
+						maxHp: 5,
+						iframe: 0,
+						slashCd: 0,
+						slashTimer: 0,
+						slashAngle: 0,
+						facing: 0,
+						walkPhase: 0,
+						isMoving: false,
+					};
+
+					const boss = {
+						x: 652,
+						y: H / 2,
+						hp: 100,
+						maxHp: 100,
+						angle: 0,
+						hitFlash: 0,
+						phaseIdx: 0,
+						teleportTimer: 0,
+						targetX: 652,
+						targetY: H / 2,
+						attackTimer: 0.7,
+						ringTimer: 2.0,
+						spiralAngle: 0,
+						spiralTimer: 0.25,
+						homingTimer: 2.4,
+						curtainCooldown: 6.8,
+						curtainPhase: 'idle', // idle | charge | clash | open
+						curtainTimer: 0,
+						curtainHits: 0,
+						curtainChecked: false,
+						curtainShieldCover: null,
+					};
+
+					let petals = [];
+					let particles = [];
+					let popups = [];
+					const ambientPetals = Array.from({ length: 16 }, (_, idx) => ({
+						x: Math.random() * W,
+						y: Math.random() * H,
+						vx: 22 + Math.random() * 18,
+						vy: 8 + Math.random() * 14,
+						rot: Math.random() * Math.PI * 2,
+						flutter: Math.random() * Math.PI * 2,
+						kind: idx % 2 === 0 ? 'pink' : 'teal',
+					}));
+
+					const syncMetaUi = () => {
+						const hasShoes = Boolean(
+							window.__schemaFragments && window.__schemaFragments.has('floral-shoes'),
+						);
+						if (ownedBadge) ownedBadge.hidden = !hasShoes;
+
+						const bestMs = readBestHard();
+						if (bestBadge) {
+							bestBadge.hidden = !(bestMs > 0);
+							if (bestMs > 0) {
+								bestBadge.textContent = `★ 秋日最短驻留 ${(bestMs / 1000).toFixed(1)}s`;
+							}
+						}
+
+						const unlocked = readHardUnlocked();
+						if (hardBtn instanceof HTMLButtonElement) {
+							hardBtn.disabled = !unlocked;
+							hardBtn.textContent = unlocked ? 'Ⅱ · 秋日的消逝' : '🔒 Ⅱ · 秋日的消逝';
+							hardBtn.title = unlocked
+								? '踏入更深层的花海记忆'
+								: '见证「Ⅰ · 春日的起源」归于尘土后解锁';
+						}
+
+						modeBtns.forEach((btn) => {
+							const m = btn.getAttribute('data-alriune-mode');
+							btn.classList.toggle('is-active', m === mode);
+						});
+					};
+
+					const renderHud = () => {
+						const cfg = MODES[mode];
+						if (hpPipsEl) {
+							hpPipsEl.innerHTML = '';
+							for (let i = 0; i < player.maxHp; i += 1) {
+								const lost = i >= player.hp;
+								const pip = document.createElement('span');
+								pip.className = `alriune-hp-pip${lost ? ' is-lost' : ''}`;
+								pip.textContent = lost ? '◇' : '◆';
+								hpPipsEl.appendChild(pip);
+							}
+							const numEl = document.createElement('span');
+							numEl.className = 'alriune-hp-num';
+							numEl.textContent = `${Math.max(0, player.hp)}/${player.maxHp}`;
+							hpPipsEl.appendChild(numEl);
+						}
+						if (bossFillEl) {
+							const pct = Math.max(0, Math.min(100, (boss.hp / boss.maxHp) * 100));
+							bossFillEl.style.width = `${pct}%`;
+						}
+						if (bossHpText) {
+							bossHpText.textContent = `${Math.max(0, Math.ceil(boss.hp))} / ${boss.maxHp}`;
+						}
+						if (bossTicksEl && bossTicksEl.dataset.mode !== mode) {
+							bossTicksEl.dataset.mode = mode;
+							bossTicksEl.innerHTML = '';
+							cfg.thresholds.forEach((th) => {
+								const tick = document.createElement('span');
+								tick.className = 'alriune-boss-tick';
+								tick.style.left = `${th * 100}%`;
+								bossTicksEl.appendChild(tick);
+							});
+						}
+						if (timerEl) {
+							timerEl.textContent = `${elapsed.toFixed(1).padStart(4, '0')}s`;
+						}
+					};
+
+					const setOverlay = (show, kicker, title, desc, buttons, rewardMode = 'none') => {
+						if (!overlay || !ovKicker || !ovTitle || !ovDesc || !ovActions) return;
+						overlay.hidden = !show;
+						if (!show) return;
+						ovKicker.textContent = kicker;
+						ovTitle.textContent = title;
+						ovDesc.textContent = desc;
+						if (rewardBox && rewardKicker && rewardTitle && rewardDesc) {
+							if (rewardMode === 'new') {
+								rewardBox.hidden = false;
+								rewardKicker.textContent = 'FRAGMENT ACQUIRED // 尘土遗物';
+								rewardTitle.textContent = '拾获「花鞋」';
+								rewardDesc.textContent = '在爱娜温曾存在的地方，留下了一双花鞋。';
+							} else if (rewardMode === 'owned') {
+								rewardBox.hidden = false;
+								rewardKicker.textContent = 'ARCHIVE RELIC // 尘土遗物';
+								rewardTitle.textContent = '「花鞋」（已收录）';
+								rewardDesc.textContent = '在爱娜温曾存在的地方，留下了一双花鞋。';
+							} else {
+								rewardBox.hidden = true;
+							}
+						}
+						ovActions.innerHTML = '';
+						buttons.forEach((b) => {
+							const el = document.createElement('button');
+							el.type = 'button';
+							el.className = b.primary ? 'btn btn-primary' : 'btn';
+							el.textContent = b.label;
+							el.addEventListener('click', b.onClick);
+							ovActions.appendChild(el);
+						});
+					};
+
+					const resetWorld = (nextState) => {
+						const cfg = MODES[mode];
+						elapsed = 0;
+						screenShake = 0;
+						player.x = 88;
+						player.y = H / 2;
+						player.hp = cfg.playerHp;
+						player.maxHp = cfg.playerHp;
+						player.iframe = 0;
+						player.slashCd = 0;
+						player.slashTimer = 0;
+						player.facing = 0;
+						player.walkPhase = 0;
+						player.isMoving = false;
+
+						boss.x = 652;
+						boss.y = H / 2;
+						boss.hp = cfg.bossHp;
+						boss.maxHp = cfg.bossHp;
+						boss.hitFlash = 0;
+						boss.phaseIdx = 0;
+						boss.teleportTimer = 0;
+						boss.targetX = 652;
+						boss.targetY = H / 2;
+						boss.attackTimer = mode === 'hard' ? 0.55 : 0.75;
+						boss.ringTimer = 1.9;
+						boss.spiralTimer = 0.22;
+						boss.homingTimer = 2.2;
+						boss.curtainCooldown = cfg.curtainCooldown;
+						boss.curtainPhase = 'idle';
+						boss.curtainTimer = 0;
+						boss.curtainHits = 0;
+						boss.curtainChecked = false;
+						boss.curtainShieldCover = null;
+						droppedShoes = null;
+
+						petals = [];
+						particles = [];
+						popups = [];
+						state = nextState;
+						syncMetaUi();
+						renderHud();
+					};
+
+					const startMatch = (nextMode) => {
+						if (nextMode) mode = nextMode;
+						resetWorld('playing');
+						setOverlay(false, '', '', '', []);
+					};
+
+					const showIdle = () => {
+						resetWorld('idle');
+						setOverlay(
+							true,
+							mode === 'hard' ? 'OBSERVATION II // 秋日的消逝' : 'OBSERVATION I // 春日的起源',
+							mode === 'hard' ? '“所有渴望生的事物，都将归于尘土。”' : '空洞眼窝里盛放的余香',
+							'被遗弃在幽暗森林的人偶失去了寄宿灵魂的双眼，瓷裂却被繁花填满。顺着飘来的花瓣追上那道似逃避又似引诱的身影吧——在帷幕合拢、将一切拖入泥土之前。（WASD / 拖拽 穿行 · 贴近按 空格 / 点击 斩断花枝）',
+							[{ label: '踏入馨香 →', primary: true, onClick: () => startMatch() }],
+						);
+					};
+
+					const spawnSparks = (x, y, color, count, speedMax = 150) => {
+						for (let i = 0; i < count; i += 1) {
+							const a = Math.random() * Math.PI * 2;
+							const spd = 40 + Math.random() * speedMax;
+							particles.push({
+								x,
+								y,
+								vx: Math.cos(a) * spd,
+								vy: Math.sin(a) * spd,
+								life: 0.35 + Math.random() * 0.45,
+								maxLife: 0.8,
+								size: 2 + Math.random() * 3.5,
+								color,
+								rot: a,
+							});
+						}
+					};
+
+					const spawnPetal = (x, y, angle, speed, opts = {}) => {
+						const pal = getThemePalette();
+						const kind = opts.kind || (Math.random() < 0.5 ? 'pink' : 'teal');
+						const color = opts.color || (kind === 'teal' ? pal.petalTeal : pal.petalPink);
+						const veinColor =
+							opts.veinColor || (kind === 'teal' ? pal.petalTealVein : pal.petalPinkVein);
+						petals.push({
+							x,
+							y,
+							vx: Math.cos(angle) * speed,
+							vy: Math.sin(angle) * speed,
+							rot: angle,
+							spin: (Math.random() - 0.5) * 2.1,
+							flutter: Math.random() * Math.PI * 2,
+							kind,
+							color,
+							veinColor,
+							life: opts.life ?? 6.5,
+							homing: Boolean(opts.homing),
+							hoverTimer: opts.hoverTimer ?? 0,
+							dashed: false,
+						});
+					};
+
+					const pickTeleportPoint = () => {
+						const isClear = (nx, ny) => {
+							if (Math.hypot(nx - player.x, ny - player.y) < 230) return false;
+							for (let j = 0; j < OBSTACLES.length; j += 1) {
+								if (pointInRect(nx, ny, OBSTACLES[j], 54)) return false;
+							}
+							return true;
+						};
+						for (let i = 0; i < 40; i += 1) {
+							const nx = 76 + Math.random() * (W - 152);
+							const ny = 66 + Math.random() * (H - 132);
+							if (isClear(nx, ny)) return { x: nx, y: ny };
+						}
+						return {
+							x: player.x < W / 2 ? 652 : 88,
+							y: H / 2,
+						};
+					};
+
+					const triggerPlayerHitFeedback = () => {
+						if (hpPipsEl) {
+							hpPipsEl.classList.remove('is-hit');
+							void hpPipsEl.offsetWidth;
+							hpPipsEl.classList.add('is-hit');
+							window.setTimeout(() => hpPipsEl.classList.remove('is-hit'), 280);
+						}
+						popups.push({
+							x: player.x,
+							y: player.y - 24,
+							text: '-1 理智',
+							life: 0.72,
+							color: '#ff4d5e',
+						});
+					};
+
+					const triggerTeleport = () => {
+						const cfg = MODES[mode];
+						const pal = getThemePalette();
+						boss.curtainPhase = 'idle';
+						boss.curtainTimer = 0;
+						boss.curtainHits = 0;
+						boss.curtainChecked = false;
+						const baseA = Math.random() * Math.PI * 2;
+						for (let i = 0; i < cfg.burstCount; i += 1) {
+							const a = baseA + (Math.PI * 2 * i) / cfg.burstCount;
+							spawnPetal(boss.x, boss.y, a, mode === 'hard' ? 168 : 132, {
+								kind: i % 2 === 0 ? 'pink' : 'teal',
+							});
+						}
+						if (mode === 'hard') {
+							for (let i = 0; i < 4; i += 1) {
+								const ca = (Math.PI / 2) * i;
+								spawnPetal(boss.x, boss.y, ca, 210, { kind: 'pink' });
+								spawnPetal(boss.x, boss.y, ca, 155, { kind: 'teal' });
+							}
+						}
+						const pt = pickTeleportPoint();
+						boss.targetX = pt.x;
+						boss.targetY = pt.y;
+						boss.teleportTimer = 0.42;
+						spawnSparks(boss.x, boss.y, pal.petalPink, 9, 170);
+						spawnSparks(boss.x, boss.y, pal.petalTeal, 9, 170);
+					};
+
+					const dropShoesAtBoss = () => {
+						const pal = getThemePalette();
+						state = 'pickup';
+						petals = [];
+						boss.curtainPhase = 'idle';
+						boss.curtainTimer = 0;
+						boss.curtainHits = 0;
+						boss.curtainShieldCover = null;
+						boss.teleportTimer = 0;
+						droppedShoes = { x: boss.x, y: boss.y };
+						screenShake = 5;
+						spawnSparks(boss.x, boss.y, pal.petalPink, 16, 175);
+						spawnSparks(boss.x, boss.y, pal.petalTeal, 16, 175);
+						for (let i = 0; i < 28; i += 1) {
+							const a = Math.random() * Math.PI * 2;
+							particles.push({
+								x: boss.x,
+								y: boss.y,
+								vx: Math.cos(a) * (45 + Math.random() * 145),
+								vy: Math.sin(a) * (45 + Math.random() * 120) - 25,
+								life: 1.3 + Math.random() * 0.9,
+								maxLife: 2.2,
+								size: 3.5 + Math.random() * 2.5,
+								color: i % 2 === 0 ? pal.petalPink : pal.petalTeal,
+								rot: a,
+							});
+						}
+					};
+
+					const finalizeVictory = () => {
+						if (state !== 'pickup') return;
+						state = 'win';
+						const pal = getThemePalette();
+						const fx = droppedShoes ? droppedShoes.x : boss.x;
+						const fy = droppedShoes ? droppedShoes.y : boss.y;
+						droppedShoes = null;
+						spawnSparks(fx, fy, '#fbbf24', 22, 195);
+						spawnSparks(fx, fy, pal.petalPink, 16, 175);
+						spawnSparks(fx, fy, pal.petalTeal, 16, 175);
+						for (let i = 0; i < 24; i += 1) {
+							const a = Math.random() * Math.PI * 2;
+							const colors = [pal.petalPink, pal.petalTeal, '#f5c542'];
+							particles.push({
+								x: fx,
+								y: fy,
+								vx: Math.cos(a) * (40 + Math.random() * 140),
+								vy: Math.sin(a) * (40 + Math.random() * 120) - 35,
+								life: 1.6 + Math.random() * 1.1,
+								maxLife: 2.7,
+								size: 4 + Math.random() * 3,
+								color: colors[i % 3],
+								rot: a,
+							});
+						}
+
+						try {
+							localStorage.setItem(HARD_UNLOCK_KEY, '1');
+						} catch (_) {}
+
+						let newlyGranted = false;
+						if (window.__schemaFragments && !window.__schemaFragments.has('floral-shoes')) {
+							newlyGranted = Boolean(
+								window.__schemaFragments.grant('floral-shoes', {
+									name: '花鞋',
+									desc: '在爱娜温曾存在的地方，留下了一双花鞋。',
+								}),
+							);
+						}
+
+						const rewardMode = newlyGranted ? 'new' : 'owned';
+						const ms = Math.round(elapsed * 1000);
+						if (mode === 'hard') {
+							const prevBest = readBestHard();
+							if (!prevBest || ms < prevBest) {
+								try {
+									localStorage.setItem(BEST_HARD_KEY, String(ms));
+								} catch (_) {}
+							}
+							const bestAfter = readBestHard();
+							syncMetaUi();
+							setOverlay(
+								true,
+								"AUTUMN'S PASSING // 秋日的消逝 · 观测完成",
+								`花幕散尽，唯余空寂 · ${elapsed.toFixed(1)}s`,
+								`最短驻留纪录：${(bestAfter / 1000).toFixed(1)}s · “任何裂缝都能够被花簇填满，而一切渴望生的事物终将归于寂静的泥土。”`,
+								[
+									{ label: '↻ 再次踏入终局', primary: true, onClick: () => startMatch('hard') },
+									{ label: '回到 Ⅰ · 春日的起源', primary: false, onClick: () => startMatch('normal') },
+								],
+								rewardMode,
+							);
+						} else {
+							syncMetaUi();
+							setOverlay(
+								true,
+								"SPRING'S GENESIS // 春日的起源 · 归于泥土",
+								`瓷影散作尘泥 · ${elapsed.toFixed(1)}s`,
+								'失去双眸的人偶终于得偿所愿，化作漫天粉瓣与翠叶回归大地。更深层的花海记忆「Ⅱ · 秋日的消逝」已向你敞开。',
+								[
+									{
+										label: '踏入 Ⅱ · 秋日的消逝 →',
+										primary: true,
+										onClick: () => startMatch('hard'),
+									},
+									{ label: '再次追寻', primary: false, onClick: () => startMatch('normal') },
+								],
+								rewardMode,
+							);
+						}
+					};
+
+					const loseMatch = () => {
+						state = 'lose';
+						spawnSparks(player.x, player.y, '#ff4d5e', 18, 160);
+						setOverlay(
+							true,
+							'RETURNED TO DUST // 生于尘土，亦归于尘土',
+							'在馥郁余香中沉眠',
+							`“赤身裸体来到这方天地的人儿啊，也将归于泥土之中。”裂缝被盛放的翠叶与粉瓣悄然填满。（驻留 ${elapsed.toFixed(1)}s · 按 空格 / R 醒转重来）`,
+							[{ label: '↻ 自尘土醒转', primary: true, onClick: () => startMatch() }],
+						);
+					};
+
+					const performSlash = () => {
+						if (state !== 'playing' || player.slashCd > 0) return;
+						player.slashCd = SLASH_COOLDOWN;
+						player.slashTimer = SLASH_DURATION;
+						const angleToBoss = Math.atan2(boss.y - player.y, boss.x - player.x);
+						player.slashAngle =
+							boss.teleportTimer <= 0 &&
+							Math.hypot(boss.x - player.x, boss.y - player.y) <= SLASH_RADIUS + 36
+								? angleToBoss
+								: player.facing;
+
+						if (boss.teleportTimer > 0) return;
+						const dist = Math.hypot(boss.x - player.x, boss.y - player.y);
+						if (dist <= SLASH_RADIUS + 18) {
+							const cfg = MODES[mode];
+							boss.hp = Math.max(0, boss.hp - cfg.playerDmg);
+							boss.hitFlash = 0.14;
+							screenShake = 4.5;
+							spawnSparks(boss.x, boss.y, '#fbbf24', 10, 140);
+							popups.push({
+								x: boss.x + (Math.random() - 0.5) * 18,
+								y: boss.y - 24,
+								text: `-${cfg.playerDmg}`,
+								life: 0.55,
+							});
+							if (boss.curtainPhase === 'charge') {
+								boss.curtainHits += 1;
+								if (boss.curtainHits >= 2) {
+									const pal = getThemePalette();
+									boss.curtainPhase = 'idle';
+									boss.curtainTimer = 0;
+									boss.curtainHits = 0;
+									boss.curtainCooldown = cfg.curtainCooldown;
+									spawnSparks(boss.x, boss.y, pal.petalTeal, 14, 165);
+									spawnSparks(boss.x, boss.y, '#fbbf24', 10, 150);
+									popups.push({
+										x: boss.x,
+										y: boss.y - 42,
+										text: '[帷幕折断!]',
+										life: 0.9,
+										color: pal.petalTeal,
+									});
+								}
+							}
+							renderHud();
+
+							if (boss.hp <= 0) {
+								dropShoesAtBoss();
+								return;
+							}
+
+							const ratio = boss.hp / boss.maxHp;
+							while (
+								boss.phaseIdx < cfg.thresholds.length &&
+								ratio <= cfg.thresholds[boss.phaseIdx]
+							) {
+								boss.phaseIdx += 1;
+								triggerTeleport();
+							}
+						}
+					};
+
+					const update = (dt) => {
+						if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 18);
+
+						// 粒子与跳字无论输赢都继续自然散落
+						particles = particles.filter((p) => {
+							p.x += p.vx * dt;
+							p.y += p.vy * dt;
+							p.vx *= 0.96;
+							p.vy *= 0.96;
+							p.rot += dt * 2.5;
+							p.life -= dt;
+							return p.life > 0;
+						});
+						popups = popups.filter((f) => {
+							f.y -= dt * 36;
+							f.life -= dt;
+							return f.life > 0;
+						});
+
+						boss.angle += dt * (mode === 'hard' ? 1.45 : 0.9);
+
+						// 第十章风向指引环境微花瓣（无碰撞，瞬移预告期间聚拢至新落点）
+						for (let i = 0; i < ambientPetals.length; i += 1) {
+							const ap = ambientPetals[i];
+							ap.flutter += dt * 4.2;
+							ap.rot += dt * 0.9;
+							if (boss.teleportTimer > 0) {
+								const dx = boss.targetX - ap.x;
+								const dy = boss.targetY - ap.y;
+								const dist = Math.hypot(dx, dy) || 1;
+								ap.x += (dx / dist) * 195 * dt;
+								ap.y += (dy / dist) * 195 * dt;
+							} else {
+								ap.x += (ap.vx + Math.sin(ap.flutter * 0.7) * 10) * dt;
+								ap.y += (ap.vy + Math.cos(ap.flutter * 0.5) * 6) * dt;
+								if (ap.x > W + 16 || ap.y > H + 16) {
+									const angle = Math.random() * Math.PI * 2;
+									ap.x = boss.x + Math.cos(angle) * (18 + Math.random() * 36);
+									ap.y = boss.y + Math.sin(angle) * (18 + Math.random() * 36);
+								}
+							}
+						}
+
+						if (state !== 'playing' && state !== 'pickup') return;
+
+						if (state === 'playing') {
+							elapsed += dt;
+						}
+						if (player.iframe > 0) player.iframe = Math.max(0, player.iframe - dt);
+						if (player.slashCd > 0) player.slashCd = Math.max(0, player.slashCd - dt);
+						if (player.slashTimer > 0) player.slashTimer = Math.max(0, player.slashTimer - dt);
+						if (boss.hitFlash > 0) boss.hitFlash = Math.max(0, boss.hitFlash - dt);
+
+						// 移动：键盘优先，拖拽其次
+						let mx = 0;
+						let my = 0;
+						if (keys.has('KeyA') || keys.has('ArrowLeft')) mx -= 1;
+						if (keys.has('KeyD') || keys.has('ArrowRight')) mx += 1;
+						if (keys.has('KeyW') || keys.has('ArrowUp')) my -= 1;
+						if (keys.has('KeyS') || keys.has('ArrowDown')) my += 1;
+
+						let moveVx = 0;
+						let moveVy = 0;
+						player.isMoving = false;
+						if (mx !== 0 || my !== 0) {
+							const len = Math.hypot(mx, my);
+							moveVx = (mx / len) * PLAYER_SPEED;
+							moveVy = (my / len) * PLAYER_SPEED;
+							player.facing = Math.atan2(my, mx);
+							player.isMoving = true;
+							player.walkPhase += dt * 13;
+						} else if (pointerDown && pointerMoved) {
+							const dx = pointerX - player.x;
+							const dy = pointerY - player.y;
+							const dist = Math.hypot(dx, dy);
+							if (dist > 6) {
+								moveVx = (dx / dist) * PLAYER_SPEED;
+								moveVy = (dy / dist) * PLAYER_SPEED;
+								player.facing = Math.atan2(dy, dx);
+								player.isMoving = true;
+								player.walkPhase += dt * 13;
+							}
+						}
+
+						// X / Y 分轴滑动碰撞，碰到掩体顺滑滑行不卡墙
+						const nx = Math.max(22, Math.min(W - 22, player.x + moveVx * dt));
+						let blockedX = false;
+						for (let i = 0; i < OBSTACLES.length; i += 1) {
+							if (pointInRect(nx, player.y, OBSTACLES[i], PLAYER_RADIUS)) {
+								blockedX = true;
+								break;
+							}
+						}
+						if (!blockedX) player.x = nx;
+
+						const ny = Math.max(22, Math.min(H - 22, player.y + moveVy * dt));
+						let blockedY = false;
+						for (let i = 0; i < OBSTACLES.length; i += 1) {
+							if (pointInRect(player.x, ny, OBSTACLES[i], PLAYER_RADIUS)) {
+								blockedY = true;
+								break;
+							}
+						}
+						if (!blockedY) player.y = ny;
+
+						// pickup 状态：原地等待玩家走近 34px 自动拾取（或点击/空格）
+						if (state === 'pickup' && droppedShoes) {
+							if (Math.hypot(player.x - droppedShoes.x, player.y - droppedShoes.y) <= 34) {
+								finalizeVictory();
+							}
+							return;
+						}
+
+						// Boss 瞬移倒计时、三幕式花幕攻击状态机与常规弹幕
+						const cfg = MODES[mode];
+						if (boss.teleportTimer > 0) {
+							boss.teleportTimer -= dt;
+							if (boss.teleportTimer <= 0) {
+								const pal = getThemePalette();
+								boss.teleportTimer = 0;
+								boss.x = boss.targetX;
+								boss.y = boss.targetY;
+								spawnSparks(boss.x, boss.y, pal.petalTeal, 9, 150);
+								spawnSparks(boss.x, boss.y, pal.petalPink, 9, 150);
+							}
+						} else if (boss.curtainPhase === 'charge') {
+							boss.curtainTimer -= dt;
+							if (boss.curtainTimer <= 0) {
+								boss.curtainPhase = 'clash';
+								boss.curtainTimer = 0.34;
+								boss.curtainChecked = false;
+								boss.curtainShieldCover = null;
+								screenShake = 8.5;
+							}
+						} else if (boss.curtainPhase === 'clash') {
+							if (!boss.curtainChecked) {
+								boss.curtainChecked = true;
+								const pal = getThemePalette();
+								const shieldCover = findBlockingCover(boss.x, boss.y, player.x, player.y);
+								boss.curtainShieldCover = shieldCover;
+								// 中缝迸发花瓣火花
+								spawnSparks(W / 2, H * 0.4, pal.petalPink, 16, 185);
+								spawnSparks(W / 2, H * 0.6, pal.petalTeal, 16, 185);
+								if (shieldCover) {
+									spawnSparks(player.x, player.y, pal.petalTeal, 14, 150);
+									popups.push({
+										x: player.x,
+										y: player.y - 26,
+										text: '[余香未及]',
+										life: 0.95,
+										color: pal.petalTeal,
+									});
+								} else if (player.iframe <= 0) {
+									player.hp -= 1;
+									player.iframe = IFRAME_DURATION;
+									spawnSparks(player.x, player.y, '#ff4d5e', 14, 155);
+									triggerPlayerHitFeedback();
+									renderHud();
+									if (player.hp <= 0) {
+										loseMatch();
+										return;
+									}
+								}
+								// 幕后顺势换位至安全新坐标
+								const pt = pickTeleportPoint();
+								boss.x = pt.x;
+								boss.y = pt.y;
+								boss.targetX = pt.x;
+								boss.targetY = pt.y;
+								boss.curtainHits = 0;
+							}
+							boss.curtainTimer -= dt;
+							if (boss.curtainTimer <= 0) {
+								boss.curtainPhase = 'open';
+								boss.curtainTimer = 0.52;
+							}
+						} else if (boss.curtainPhase === 'open') {
+							boss.curtainTimer -= dt;
+							if (boss.curtainTimer <= 0) {
+								boss.curtainPhase = 'idle';
+								boss.curtainCooldown = cfg.curtainCooldown;
+								boss.curtainShieldCover = null;
+							}
+						} else {
+							boss.curtainCooldown -= dt;
+							if (boss.curtainCooldown <= 0) {
+								boss.curtainPhase = 'charge';
+								boss.curtainTimer = cfg.curtainCharge;
+								boss.curtainHits = 0;
+								boss.curtainChecked = false;
+							} else {
+								const aim = Math.atan2(player.y - boss.y, player.x - boss.x);
+								if (mode === 'normal') {
+									boss.attackTimer -= dt;
+									if (boss.attackTimer <= 0) {
+										boss.attackTimer = 1.38;
+										[-0.24, 0, 0.24].forEach((offset, idx) => {
+											spawnPetal(boss.x, boss.y, aim + offset, 152, {
+												kind: idx === 1 ? 'pink' : 'teal',
+											});
+										});
+									}
+									boss.ringTimer -= dt;
+									if (boss.ringTimer <= 0) {
+										boss.ringTimer = 2.65;
+										boss.spiralAngle += 0.35;
+										for (let i = 0; i < 6; i += 1) {
+											const a = boss.spiralAngle + (Math.PI * 2 * i) / 6;
+											spawnPetal(boss.x, boss.y, a, 108, {
+												kind: i % 2 === 0 ? 'pink' : 'teal',
+											});
+										}
+									}
+								} else {
+									boss.spiralTimer -= dt;
+									if (boss.spiralTimer <= 0) {
+										boss.spiralTimer = 0.24;
+										boss.spiralAngle += 0.31;
+										spawnPetal(boss.x, boss.y, boss.spiralAngle, 155, { kind: 'pink' });
+										spawnPetal(boss.x, boss.y, -boss.spiralAngle + Math.PI, 148, { kind: 'teal' });
+									}
+									boss.homingTimer -= dt;
+									if (boss.homingTimer <= 0) {
+										boss.homingTimer = 2.35;
+										[-0.45, 0.45].forEach((off) => {
+											spawnPetal(boss.x, boss.y, aim + off, 56, {
+												homing: true,
+												hoverTimer: 0.65,
+												kind: 'pink',
+												life: 4.8,
+											});
+										});
+									}
+								}
+							}
+						}
+
+						// 花瓣更新与碰撞
+						const nextPetals = [];
+						for (let i = 0; i < petals.length; i += 1) {
+							const p = petals[i];
+							if (p.homing && !p.dashed) {
+								p.hoverTimer -= dt;
+								p.vx *= 0.94;
+								p.vy *= 0.94;
+								if (p.hoverTimer <= 0) {
+									const ha = Math.atan2(player.y - p.y, player.x - p.x);
+									p.vx = Math.cos(ha) * 265;
+									p.vy = Math.sin(ha) * 265;
+									p.rot = ha;
+									p.dashed = true;
+								}
+							}
+							p.x += p.vx * dt;
+							p.y += p.vy * dt;
+							p.flutter += dt * 6.5;
+							if (!p.dashed) p.rot += p.spin * dt;
+							p.life -= dt;
+
+							if (p.life <= 0 || p.x < -30 || p.x > W + 30 || p.y < -30 || p.y > H + 30) {
+								continue;
+							}
+
+							let hitOb = false;
+							for (let j = 0; j < OBSTACLES.length; j += 1) {
+								if (pointInRect(p.x, p.y, OBSTACLES[j], 1.5)) {
+									hitOb = true;
+									spawnSparks(p.x, p.y, p.color, 2, 65);
+									break;
+								}
+							}
+							if (hitOb) continue;
+
+							const d = Math.hypot(p.x - player.x, p.y - player.y);
+							if (d <= PLAYER_RADIUS + PETAL_HIT_RADIUS && player.iframe <= 0) {
+								player.hp -= 1;
+								player.iframe = IFRAME_DURATION;
+								screenShake = 6;
+								spawnSparks(player.x, player.y, '#fb7185', 10, 140);
+								triggerPlayerHitFeedback();
+								renderHud();
+								if (player.hp <= 0) {
+									loseMatch();
+									return;
+								}
+								continue;
+							}
+							nextPetals.push(p);
+						}
+						petals = nextPetals;
+
+						if (timerEl) {
+							timerEl.textContent = `${elapsed.toFixed(1).padStart(4, '0')}s`;
+						}
+					};
+
+					const drawAmbientPetal = (ap, pal) => {
+						ctx.save();
+						ctx.globalAlpha = 0.28;
+						ctx.translate(ap.x, ap.y);
+						ctx.rotate(ap.rot);
+						ctx.scale(1, 0.55 + 0.45 * Math.abs(Math.cos(ap.flutter)));
+						ctx.fillStyle = ap.kind === 'teal' ? pal.petalTeal : pal.petalPink;
+						ctx.beginPath();
+						ctx.moveTo(4, 0);
+						ctx.quadraticCurveTo(0, -2.5, -4, 0);
+						ctx.quadraticCurveTo(0, 2.5, 4, 0);
+						ctx.closePath();
+						ctx.fill();
+						ctx.restore();
+					};
+
+					const drawPetal = (p, pal) => {
+						const scaleY = 0.52 + 0.48 * Math.abs(Math.cos(p.flutter));
+						ctx.save();
+						ctx.translate(p.x, p.y);
+						ctx.rotate(p.rot);
+
+						// 高难悬停冲刺花瓣：蓝绿外晕 + 粉红内核双色共鸣
+						if (p.homing) {
+							ctx.save();
+							ctx.scale(1, scaleY);
+							ctx.shadowColor = pal.petalTeal;
+							ctx.shadowBlur = 10;
+							ctx.fillStyle = pal.petalTeal;
+							ctx.beginPath();
+							ctx.moveTo(10.5, 0);
+							ctx.quadraticCurveTo(1, -6.2, -7.5, -1.6);
+							ctx.lineTo(-5.5, 0);
+							ctx.lineTo(-7.5, 1.6);
+							ctx.quadraticCurveTo(1, 6.2, 10.5, 0);
+							ctx.closePath();
+							ctx.fill();
+							ctx.restore();
+
+							ctx.save();
+							ctx.scale(1, scaleY);
+							ctx.fillStyle = pal.petalPink;
+							ctx.beginPath();
+							ctx.moveTo(6.2, 0);
+							ctx.quadraticCurveTo(0, -3.2, -4.2, 0);
+							ctx.quadraticCurveTo(0, 3.2, 6.2, 0);
+							ctx.closePath();
+							ctx.fill();
+							ctx.restore();
+							ctx.restore();
+							return;
+						}
+
+						ctx.scale(1, scaleY);
+						ctx.fillStyle = p.color;
+						ctx.beginPath();
+						ctx.moveTo(8.5, 0);
+						ctx.quadraticCurveTo(1, -5, -6, -1.4);
+						ctx.lineTo(-4.3, 0);
+						ctx.lineTo(-6, 1.4);
+						ctx.quadraticCurveTo(1, 5, 8.5, 0);
+						ctx.closePath();
+						ctx.fill();
+
+						// 细腻花瓣中脉
+						ctx.strokeStyle = p.veinColor;
+						ctx.globalAlpha = 0.72;
+						ctx.lineWidth = 0.75;
+						ctx.beginPath();
+						ctx.moveTo(-3.8, 0);
+						ctx.lineTo(6.2, 0);
+						ctx.stroke();
+						ctx.restore();
+					};
+
+					const drawCoverShadows = (pal, shieldedCover) => {
+						if (boss.curtainPhase !== 'charge' && boss.curtainPhase !== 'clash') return;
+						OBSTACLES.forEach((ob) => {
+							if (ob.kind !== 'cover') return;
+							const corners = [
+								{ x: ob.x, y: ob.y },
+								{ x: ob.x + ob.w, y: ob.y },
+								{ x: ob.x + ob.w, y: ob.y + ob.h },
+								{ x: ob.x, y: ob.y + ob.h },
+							];
+							let minA = Infinity;
+							let maxA = -Infinity;
+							let pMin = corners[0];
+							let pMax = corners[0];
+							const baseA = Math.atan2(ob.y + ob.h / 2 - boss.y, ob.x + ob.w / 2 - boss.x);
+							corners.forEach((c) => {
+								let diff = Math.atan2(c.y - boss.y, c.x - boss.x) - baseA;
+								while (diff > Math.PI) diff -= Math.PI * 2;
+								while (diff < -Math.PI) diff += Math.PI * 2;
+								if (diff < minA) {
+									minA = diff;
+									pMin = c;
+								}
+								if (diff > maxA) {
+									maxA = diff;
+									pMax = c;
+								}
+							});
+							const ext = 520;
+							const a1 = Math.atan2(pMin.y - boss.y, pMin.x - boss.x);
+							const a2 = Math.atan2(pMax.y - boss.y, pMax.x - boss.x);
+							const isSafe = shieldedCover === ob;
+							ctx.save();
+							ctx.fillStyle = isSafe
+								? 'rgba(45, 212, 191, 0.22)'
+								: 'rgba(45, 212, 191, 0.09)';
+							ctx.strokeStyle = isSafe
+								? 'rgba(45, 212, 191, 0.65)'
+								: 'rgba(45, 212, 191, 0.28)';
+							ctx.lineWidth = isSafe ? 1.4 : 1;
+							ctx.setLineDash([4, 4]);
+							ctx.beginPath();
+							ctx.moveTo(pMin.x, pMin.y);
+							ctx.lineTo(pMin.x + Math.cos(a1) * ext, pMin.y + Math.sin(a1) * ext);
+							ctx.lineTo(pMax.x + Math.cos(a2) * ext, pMax.y + Math.sin(a2) * ext);
+							ctx.lineTo(pMax.x, pMax.y);
+							ctx.closePath();
+							ctx.fill();
+							ctx.stroke();
+							ctx.restore();
+						});
+					};
+
+					const drawObstacles = (pal) => {
+						OBSTACLES.forEach((ob) => {
+							ctx.save();
+							if (ob.kind === 'cover') {
+								ctx.fillStyle = 'rgba(19, 25, 38, 0.88)';
+								if (document.documentElement.dataset.theme === 'light') {
+									ctx.fillStyle = 'rgba(214, 224, 240, 0.9)';
+								}
+								ctx.strokeStyle = pal.border;
+								ctx.lineWidth = 1.4;
+								ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
+								ctx.strokeRect(ob.x, ob.y, ob.w, ob.h);
+
+								// 斜纹
+								ctx.save();
+								ctx.beginPath();
+								ctx.rect(ob.x, ob.y, ob.w, ob.h);
+								ctx.clip();
+								ctx.strokeStyle = pal.grid;
+								ctx.lineWidth = 1.1;
+								for (let sx = ob.x - ob.h; sx < ob.x + ob.w + ob.h; sx += 9) {
+									ctx.beginPath();
+									ctx.moveTo(sx, ob.y);
+									ctx.lineTo(sx + ob.h, ob.y + ob.h);
+									ctx.stroke();
+								}
+								ctx.restore();
+
+								// 四角定位线
+								ctx.strokeStyle = pal.petalTeal;
+								ctx.lineWidth = 1.4;
+								const s = 6;
+								ctx.beginPath();
+								ctx.moveTo(ob.x, ob.y + s); ctx.lineTo(ob.x, ob.y); ctx.lineTo(ob.x + s, ob.y);
+								ctx.moveTo(ob.x + ob.w - s, ob.y); ctx.lineTo(ob.x + ob.w, ob.y); ctx.lineTo(ob.x + ob.w, ob.y + s);
+								ctx.moveTo(ob.x, ob.y + ob.h - s); ctx.lineTo(ob.x, ob.y + ob.h); ctx.lineTo(ob.x + s, ob.y + ob.h);
+								ctx.moveTo(ob.x + ob.w - s, ob.y + ob.h); ctx.lineTo(ob.x + ob.w, ob.y + ob.h); ctx.lineTo(ob.x + ob.w, ob.y + ob.h - s);
+								ctx.stroke();
+
+								ctx.font = '700 8.5px ui-monospace, monospace';
+								ctx.fillStyle = pal.muted;
+								ctx.textAlign = 'center';
+								ctx.fillText('COVER', ob.x + ob.w / 2, ob.y + ob.h / 2 + 3);
+							} else {
+								ctx.fillStyle = 'rgba(28, 22, 32, 0.85)';
+								if (document.documentElement.dataset.theme === 'light') {
+									ctx.fillStyle = 'rgba(232, 222, 232, 0.9)';
+								}
+								ctx.strokeStyle = pal.petalPink;
+								ctx.lineWidth = 1.25;
+								ctx.setLineDash([4, 3]);
+								ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
+								ctx.strokeRect(ob.x, ob.y, ob.w, ob.h);
+								ctx.setLineDash([]);
+								// 粉红与蓝绿藤芽点缀
+								[
+									{ dx: 12, dy: 12, c: pal.petalPink },
+									{ dx: 36, dy: 14, c: pal.petalTeal },
+									{ dx: 24, dy: 28, c: pal.petalPink },
+									{ dx: 14, dy: 30, c: pal.petalTeal },
+								].forEach((pt) => {
+									ctx.fillStyle = pt.c;
+									ctx.beginPath();
+									ctx.arc(ob.x + pt.dx, ob.y + pt.dy, 3.2, 0, Math.PI * 2);
+									ctx.fill();
+								});
+							}
+							ctx.restore();
+						});
+					};
+
+					const drawMiniFlower = (fx, fy, r, pink, vein) => {
+						ctx.save();
+						ctx.translate(fx, fy);
+						for (let i = 0; i < 5; i += 1) {
+							const a = (Math.PI * 2 * i) / 5;
+							ctx.fillStyle = pink;
+							ctx.beginPath();
+							ctx.arc(Math.cos(a) * r * 0.72, Math.sin(a) * r * 0.72, r * 0.56, 0, Math.PI * 2);
+							ctx.fill();
+						}
+						ctx.fillStyle = vein;
+						ctx.beginPath();
+						ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2);
+						ctx.fill();
+						ctx.restore();
+					};
+
+					const drawPleatedCurtainSide = (side, width, pal) => {
+						if (width <= 1) return;
+						const isLeft = side === 'left';
+						const pleats = 6;
+						const pleatW = width / pleats;
+						const pinchY = H * 0.62;
+
+						for (let i = 0; i < pleats; i += 1) {
+							const x0 = isLeft ? i * pleatW : W - i * pleatW;
+							const x1 = isLeft ? (i + 1) * pleatW : W - (i + 1) * pleatW;
+							const isValley = i % 2 === 0;
+							ctx.fillStyle = isValley
+								? 'rgba(190, 24, 93, 0.46)'
+								: 'rgba(244, 114, 182, 0.34)';
+							ctx.beginPath();
+							ctx.moveTo(x0, 0);
+							ctx.lineTo(x1, 0);
+							const pinchX1 = isLeft ? x1 - pleatW * 0.08 : x1 + pleatW * 0.08;
+							ctx.quadraticCurveTo(pinchX1, pinchY, x1, H);
+							ctx.quadraticCurveTo((x0 + x1) / 2, H - 14 + (isValley ? 6 : -4), x0, H);
+							ctx.closePath();
+							ctx.fill();
+						}
+
+						// 内缘蓝绿藤蔓 + 成对叶片 + 5 瓣樱花粉花朵
+						const edgeX = isLeft ? width : W - width;
+						const dir = isLeft ? -1 : 1;
+						ctx.save();
+						ctx.strokeStyle = pal.petalTeal;
+						ctx.lineWidth = 2;
+						ctx.beginPath();
+						ctx.moveTo(edgeX, 0);
+						for (let y = 0; y <= H; y += 24) {
+							const wave = Math.sin(y * 0.045) * 6;
+							ctx.lineTo(edgeX + wave, y);
+						}
+						ctx.stroke();
+
+						for (let y = 34; y < H - 20; y += 54) {
+							const wx = edgeX + Math.sin(y * 0.045) * 6;
+							ctx.fillStyle = '#14b8a6';
+							ctx.beginPath();
+							ctx.ellipse(wx + dir * 7, y - 6, 6, 2.8, dir * 0.5, 0, Math.PI * 2);
+							ctx.fill();
+							ctx.fillStyle = pal.petalTeal;
+							ctx.beginPath();
+							ctx.ellipse(wx + dir * 7, y + 6, 6, 2.8, dir * -0.5, 0, Math.PI * 2);
+							ctx.fill();
+							drawMiniFlower(wx, y, 5.2, pal.petalPink, pal.petalPinkVein);
+						}
+						ctx.restore();
+					};
+
+					const drawScallopedValance = (drop, pal) => {
+						const count = 10;
+						const segW = W / count;
+						ctx.save();
+						ctx.fillStyle = 'rgba(190, 24, 93, 0.42)';
+						ctx.strokeStyle = pal.petalTeal;
+						ctx.lineWidth = 1.6;
+						ctx.beginPath();
+						ctx.moveTo(0, 0);
+						ctx.lineTo(W, 0);
+						ctx.lineTo(W, drop * 0.45);
+						for (let i = count - 1; i >= 0; i -= 1) {
+							const xStart = i * segW;
+							const xMid = xStart + segW / 2;
+							ctx.quadraticCurveTo(xMid, drop, xStart, drop * 0.45);
+						}
+						ctx.closePath();
+						ctx.fill();
+						ctx.stroke();
+
+						for (let i = 0; i < count; i += 1) {
+							drawMiniFlower(i * segW + segW / 2, drop * 0.62, 3.6, pal.petalPink, pal.petalPinkVein);
+						}
+						ctx.restore();
+					};
+
+					const drawCurtainEffect = (pal) => {
+						const cfg = MODES[mode];
+						if (boss.curtainPhase === 'charge') {
+							const p = 1 - Math.max(0, Math.min(1, boss.curtainTimer / cfg.curtainCharge));
+							const curtainW = W * (0.07 + 0.36 * p);
+							drawPleatedCurtainSide('left', curtainW, pal);
+							drawPleatedCurtainSide('right', curtainW, pal);
+							drawScallopedValance(26 + 12 * p, pal);
+
+							// 爱娜温帽顶倒计时花瓣（1 → 2 → 3 片）
+							const lit = p >= 0.85 ? 3 : p >= 0.55 ? 2 : p >= 0.25 ? 1 : 0;
+							if (lit > 0 && boss.teleportTimer <= 0) {
+								for (let i = 0; i < lit; i += 1) {
+									const px = boss.x + (i - 1) * 14;
+									const py = boss.y - 48;
+									ctx.save();
+									ctx.fillStyle = i % 2 === 0 ? pal.petalPink : pal.petalTeal;
+									ctx.beginPath();
+									ctx.ellipse(px, py, 4.5, 6.5, (i - 1) * 0.25, 0, Math.PI * 2);
+									ctx.fill();
+									ctx.restore();
+								}
+							}
+
+							ctx.save();
+							ctx.font = '700 11px ui-monospace, monospace';
+							ctx.fillStyle = pal.amber;
+							ctx.textAlign = 'center';
+							ctx.fillText(
+								`[⚠ 恍惚的终局 · 帷幕将合 // 退入 COVER 掩体阴影! ${boss.curtainTimer.toFixed(1)}s]`,
+								W / 2,
+								24,
+							);
+							ctx.restore();
+						} else if (boss.curtainPhase === 'clash') {
+							drawPleatedCurtainSide('left', W / 2, pal);
+							drawPleatedCurtainSide('right', W / 2, pal);
+							drawScallopedValance(38, pal);
+							// 中缝强光与掩体庇护轮廓
+							ctx.save();
+							ctx.strokeStyle = pal.petalPinkVein;
+							ctx.lineWidth = 3;
+							ctx.beginPath();
+							ctx.moveTo(W / 2, 0);
+							ctx.lineTo(W / 2, H);
+							ctx.stroke();
+							if (boss.curtainShieldCover) {
+								const sc = boss.curtainShieldCover;
+								ctx.strokeStyle = pal.petalTeal;
+								ctx.lineWidth = 2.4;
+								ctx.strokeRect(sc.x - 2, sc.y - 2, sc.w + 4, sc.h + 4);
+							}
+							ctx.restore();
+						} else if (boss.curtainPhase === 'open') {
+							const openP = 1 - Math.max(0, Math.min(1, boss.curtainTimer / 0.52));
+							const curtainW = (W / 2) * Math.pow(1 - openP, 2);
+							drawPleatedCurtainSide('left', curtainW, pal);
+							drawPleatedCurtainSide('right', curtainW, pal);
+							drawScallopedValance(38 * (1 - openP * 0.65), pal);
+						}
+					};
+
+					const drawDroppedShoes = (pal) => {
+						if (!droppedShoes) return;
+						const now = performance.now();
+						const pulse = 0.5 + 0.5 * Math.sin(now * 0.008);
+						const sx = droppedShoes.x;
+						const sy = droppedShoes.y;
+
+						ctx.save();
+						ctx.translate(sx, sy);
+
+						// 暖金/粉红聚光光晕
+						const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 42 + pulse * 10);
+						glow.addColorStop(0, 'rgba(251, 191, 36, 0.36)');
+						glow.addColorStop(0.55, 'rgba(244, 114, 182, 0.24)');
+						glow.addColorStop(1, 'rgba(244, 114, 182, 0)');
+						ctx.fillStyle = glow;
+						ctx.beginPath();
+						ctx.arc(0, 0, 48 + pulse * 10, 0, Math.PI * 2);
+						ctx.fill();
+
+						// 闪光矢量花鞋（一对）
+						[-10, 10].forEach((ox, idx) => {
+							ctx.save();
+							ctx.translate(ox, Math.sin(now * 0.005 + idx) * 2.2);
+							ctx.rotate(idx === 0 ? -0.14 : 0.14);
+							ctx.fillStyle = '#fce7f1';
+							ctx.strokeStyle = pal.petalPink;
+							ctx.lineWidth = 1.5;
+							ctx.beginPath();
+							ctx.moveTo(-7, 2);
+							ctx.lineTo(-5, -4);
+							ctx.quadraticCurveTo(1, -2, 8, 1);
+							ctx.quadraticCurveTo(10, 4, 7, 5);
+							ctx.lineTo(-7, 5);
+							ctx.closePath();
+							ctx.fill();
+							ctx.stroke();
+							// 鞋面小花与蓝绿叶
+							ctx.fillStyle = pal.petalTeal;
+							ctx.beginPath();
+							ctx.ellipse(3.5, -2.5, 3, 1.4, -0.5, 0, Math.PI * 2);
+							ctx.fill();
+							ctx.fillStyle = pal.petalPink;
+							ctx.beginPath();
+							ctx.arc(1.5, -0.5, 2.1, 0, Math.PI * 2);
+							ctx.fill();
+							ctx.restore();
+						});
+						ctx.restore();
+
+						// 钳位文案坐标防止墙角击败时裁出画布
+						const tx = Math.max(155, Math.min(W - 155, sx));
+						const ty = Math.max(54, Math.min(H - 36, sy));
+
+						ctx.save();
+						ctx.textAlign = 'center';
+						ctx.font = '500 10px "Noto Serif SC", Georgia, serif';
+						ctx.fillStyle = pal.muted;
+						ctx.fillText('虽无双目却能看清一切的人偶，终究怀抱着愿望归于泥土。', tx, ty - 42);
+
+						ctx.font = '700 12px "Noto Serif SC", Georgia, serif';
+						ctx.fillStyle = pal.text;
+						ctx.fillText('在爱娜温曾存在的地方，留下了一双花鞋。', tx, ty - 25);
+
+						ctx.font = '600 10px ui-monospace, monospace';
+						ctx.fillStyle = `rgba(251, 191, 36, ${0.55 + pulse * 0.45})`;
+						ctx.fillText('[ 走近或点击，拾起留下的花鞋 ]', tx, ty + 28);
+						ctx.restore();
+					};
+
+					const drawBoss = (pal) => {
+						if (boss.teleportTimer > 0) {
+							const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.028);
+							ctx.save();
+							ctx.translate(boss.targetX, boss.targetY);
+							ctx.strokeStyle = pal.petalTeal;
+							ctx.lineWidth = 1.5;
+							ctx.setLineDash([5, 4]);
+							ctx.beginPath();
+							ctx.arc(0, 0, 26 + pulse * 10, 0, Math.PI * 2);
+							ctx.stroke();
+							ctx.setLineDash([]);
+							ctx.font = '600 10px ui-monospace, monospace';
+							ctx.fillStyle = pal.petalPink;
+							ctx.textAlign = 'center';
+							ctx.fillText('[余香迁跃]', 0, 4);
+							ctx.restore();
+							return;
+						}
+
+						const now = performance.now();
+						const bob = Math.sin(now * 0.004) * 3;
+						const flash = boss.hitFlash > 0;
+						ctx.save();
+						ctx.translate(boss.x, boss.y);
+
+						// 72px 警戒/挥砍范围环 + 4 枚粉/蓝绿交替小花蕾
+						ctx.save();
+						ctx.rotate(boss.angle * 0.45);
+						ctx.strokeStyle = pal.ring;
+						ctx.lineWidth = 1;
+						ctx.setLineDash([4, 5]);
+						ctx.beginPath();
+						ctx.arc(0, 0, SLASH_RADIUS, 0, Math.PI * 2);
+						ctx.stroke();
+						ctx.setLineDash([]);
+						for (let i = 0; i < 4; i += 1) {
+							const a = (Math.PI / 2) * i;
+							ctx.fillStyle = i % 2 === 0 ? pal.petalPink : pal.petalTeal;
+							ctx.beginPath();
+							ctx.arc(Math.cos(a) * SLASH_RADIUS, Math.sin(a) * SLASH_RADIUS, 3, 0, Math.PI * 2);
+							ctx.fill();
+						}
+						ctx.restore();
+
+						// T-04-53 爱娜温无臂六足粉白陶瓷羊驼/人偶原创矢量形象
+						ctx.translate(0, bob);
+
+						// 1. 6 条纤细尖长的陶瓷腿（前中后 3 对，交替摆动）
+						const legXs = [-13, -8, -2, 3, 9, 14];
+						ctx.strokeStyle = flash ? '#fbbf24' : '#f48fb1';
+						ctx.lineWidth = 1.5;
+						ctx.lineCap = 'round';
+						legXs.forEach((lx, idx) => {
+							const sway = Math.sin(now * 0.006 + idx * 1.05) * 2.2;
+							const len = idx % 2 === 0 ? 15 : 17;
+							ctx.beginPath();
+							ctx.moveTo(lx, 12);
+							ctx.quadraticCurveTo(lx + sway * 0.4, 12 + len * 0.55, lx + sway, 12 + len);
+							ctx.stroke();
+						});
+
+						// 2. 水平微弓的粉白陶瓷躯干（rx ~ 18, ry ~ 10）
+						ctx.fillStyle = flash ? '#ffffff' : '#fce7f1';
+						ctx.strokeStyle = flash ? '#fbbf24' : '#f48fb1';
+						ctx.lineWidth = 1.4;
+						ctx.beginPath();
+						ctx.ellipse(0, 7, 18, 9.5, 0, 0, Math.PI * 2);
+						ctx.fill();
+						ctx.stroke();
+
+						// 细微瓷裂与小花蕾装饰
+						ctx.strokeStyle = 'rgba(190, 90, 130, 0.35)';
+						ctx.lineWidth = 0.8;
+						ctx.beginPath();
+						ctx.moveTo(-10, 6);
+						ctx.lineTo(-4, 9);
+						ctx.lineTo(1, 7);
+						ctx.stroke();
+						ctx.fillStyle = flash ? '#ffffff' : pal.petalTeal;
+						ctx.beginPath();
+						ctx.arc(-11, 4, 2, 0, Math.PI * 2);
+						ctx.fill();
+						ctx.fillStyle = flash ? '#ffffff' : pal.petalPink;
+						ctx.beginPath();
+						ctx.arc(9, 10, 1.8, 0, Math.PI * 2);
+						ctx.fill();
+
+						// 3. 修长瓷颈
+						ctx.fillStyle = flash ? '#ffffff' : '#fce7f1';
+						ctx.strokeStyle = flash ? '#fbbf24' : '#f48fb1';
+						ctx.lineWidth = 1.3;
+						ctx.beginPath();
+						ctx.moveTo(3, 1);
+						ctx.lineTo(10, 1);
+						ctx.lineTo(8, -11);
+						ctx.lineTo(1, -11);
+						ctx.closePath();
+						ctx.fill();
+						ctx.stroke();
+
+						// 4. 颈部蓝绿叶围巾
+						ctx.fillStyle = flash ? '#ffffff' : '#14b8a6';
+						ctx.strokeStyle = flash ? '#fbbf24' : '#2dd4bf';
+						ctx.lineWidth = 1.1;
+						[-1, 1].forEach((dir) => {
+							ctx.beginPath();
+							ctx.moveTo(5, -4);
+							ctx.quadraticCurveTo(5 + dir * 13, -6, 5 + dir * 16, 1);
+							ctx.quadraticCurveTo(5 + dir * 8, 3, 5, -1);
+							ctx.closePath();
+							ctx.fill();
+							ctx.stroke();
+						});
+
+						// 5. 光滑瓷白偶面 + 空洞眼窝内发光蓝绿翠花瞳孔
+						ctx.save();
+						ctx.translate(4, -14);
+						ctx.fillStyle = flash ? '#ffffff' : '#fff5f9';
+						ctx.strokeStyle = flash ? '#fbbf24' : '#f48fb1';
+						ctx.lineWidth = 1.3;
+						ctx.beginPath();
+						ctx.ellipse(0, 0, 8.5, 9.2, 0, 0, Math.PI * 2);
+						ctx.fill();
+						ctx.stroke();
+
+						[-3.4, 3.4].forEach((ex) => {
+							ctx.fillStyle = '#1f1621';
+							ctx.beginPath();
+							ctx.ellipse(ex, 0, 2.3, 2.9, 0, 0, Math.PI * 2);
+							ctx.fill();
+							ctx.fillStyle = flash ? '#fbbf24' : '#2dd4bf';
+							ctx.beginPath();
+							ctx.arc(ex, 0, 1.3, 0, Math.PI * 2);
+							ctx.fill();
+						});
+
+						// 6. 帽檐两侧垂落的粉花串
+						[-13.5, 13.5].forEach((gx) => {
+							ctx.strokeStyle = '#f48fb1';
+							ctx.lineWidth = 0.9;
+							ctx.beginPath();
+							ctx.moveTo(gx, -6);
+							ctx.lineTo(gx, 6);
+							ctx.stroke();
+							[-2, 2, 6].forEach((gy) => {
+								ctx.fillStyle = flash ? '#ffffff' : pal.petalPink;
+								ctx.beginPath();
+								ctx.arc(gx, gy, 2, 0, Math.PI * 2);
+								ctx.fill();
+							});
+						});
+
+						// 7. 宽檐粉色遮阳帽
+						ctx.fillStyle = flash ? '#ffffff' : '#f48fb1';
+						ctx.strokeStyle = flash ? '#fbbf24' : '#fce7f1';
+						ctx.lineWidth = 1.1;
+						ctx.beginPath();
+						ctx.ellipse(0, -7, 20, 5.2, 0, 0, Math.PI * 2);
+						ctx.fill();
+						ctx.stroke();
+
+						ctx.beginPath();
+						ctx.moveTo(-9.5, -7);
+						ctx.quadraticCurveTo(0, -19, 9.5, -7);
+						ctx.closePath();
+						ctx.fill();
+						ctx.stroke();
+
+						// 8. 帽顶直立的一片蓝绿叶
+						ctx.fillStyle = flash ? '#fbbf24' : '#2dd4bf';
+						ctx.strokeStyle = '#ccfbf1';
+						ctx.lineWidth = 0.9;
+						ctx.beginPath();
+						ctx.moveTo(0, -14);
+						ctx.quadraticCurveTo(-5, -21, 1, -27);
+						ctx.quadraticCurveTo(6, -20, 0, -14);
+						ctx.closePath();
+						ctx.fill();
+						ctx.stroke();
+						ctx.restore();
+
+						ctx.restore();
+					};
+
+					const drawPlayer = (pal) => {
+						const distToBoss = Math.hypot(boss.x - player.x, boss.y - player.y);
+						const inRange = state === 'playing' && boss.teleportTimer <= 0 && distToBoss <= SLASH_RADIUS + 18;
+
+						if (inRange) {
+							ctx.save();
+							ctx.strokeStyle = pal.amber;
+							ctx.lineWidth = 1.25;
+							ctx.setLineDash([5, 4]);
+							ctx.beginPath();
+							ctx.moveTo(player.x, player.y);
+							ctx.lineTo(boss.x, boss.y);
+							ctx.stroke();
+							ctx.setLineDash([]);
+							ctx.font = '700 10px ui-monospace, monospace';
+							ctx.fillStyle = pal.amber;
+							ctx.textAlign = 'center';
+							ctx.fillText('[赎罪之冠 // 可挥砍]', (player.x + boss.x) / 2, (player.y + boss.y) / 2 - 8);
+							ctx.restore();
+						}
+
+						if (player.slashTimer > 0) {
+							const progress = 1 - player.slashTimer / SLASH_DURATION;
+							ctx.save();
+							ctx.translate(player.x, player.y);
+							ctx.rotate(player.slashAngle);
+							ctx.strokeStyle = pal.slash;
+							ctx.globalAlpha = 1 - progress * 0.7;
+							ctx.lineWidth = 3.5;
+							ctx.beginPath();
+							ctx.arc(0, 0, SLASH_RADIUS * (0.72 + progress * 0.22), -0.95, 0.95);
+							ctx.stroke();
+							ctx.restore();
+						}
+
+						if (player.iframe > 0 && Math.floor(player.iframe * 14) % 2 === 0) return;
+
+						const mainColor = inRange ? pal.amber : pal.player;
+						const step = player.isMoving ? Math.sin(player.walkPhase) * 3 : 0;
+						const faceDir = Math.cos(player.facing) >= 0 ? 1 : -1;
+
+						ctx.save();
+						ctx.translate(player.x, player.y);
+
+						// 脚底微阴影
+						ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+						ctx.beginPath();
+						ctx.ellipse(0, 12, 8, 3, 0, 0, Math.PI * 2);
+						ctx.fill();
+
+						// 交替迈步小脚
+						ctx.strokeStyle = mainColor;
+						ctx.lineWidth = 2.2;
+						ctx.lineCap = 'round';
+						ctx.beginPath();
+						ctx.moveTo(-3.2, 7);
+						ctx.lineTo(-3.2 - step * 0.4, 11.5 - Math.max(0, step) * 0.4);
+						ctx.moveTo(3.2, 7);
+						ctx.lineTo(3.2 + step * 0.4, 11.5 - Math.max(0, -step) * 0.4);
+						ctx.stroke();
+
+						// 梯形蓝图风衣身躯
+						ctx.fillStyle = pal.playerFill;
+						ctx.strokeStyle = mainColor;
+						ctx.lineWidth = 1.6;
+						ctx.beginPath();
+						ctx.moveTo(-5, -2);
+						ctx.lineTo(5, -2);
+						ctx.lineTo(7.5, 8);
+						ctx.lineTo(-7.5, 8);
+						ctx.closePath();
+						ctx.fill();
+						ctx.stroke();
+
+						// 身侧小剑
+						ctx.save();
+						ctx.translate(faceDir * 8, 2);
+						ctx.rotate(faceDir * -0.55);
+						ctx.strokeStyle = pal.slash;
+						ctx.lineWidth = 1.8;
+						ctx.beginPath();
+						ctx.moveTo(0, 4);
+						ctx.lineTo(0, -10);
+						ctx.stroke();
+						ctx.strokeStyle = mainColor;
+						ctx.lineWidth = 1.5;
+						ctx.beginPath();
+						ctx.moveTo(-3, 2);
+						ctx.lineTo(3, 2);
+						ctx.stroke();
+						ctx.restore();
+
+						// 圆头与朝向 player.facing 的发光双眼
+						ctx.fillStyle = pal.playerFill;
+						ctx.strokeStyle = mainColor;
+						ctx.lineWidth = 1.7;
+						ctx.beginPath();
+						ctx.arc(0, -7, 6.8, 0, Math.PI * 2);
+						ctx.fill();
+						ctx.stroke();
+
+						const exOff = Math.cos(player.facing) * 2.2;
+						const eyOff = Math.sin(player.facing) * 1.4;
+						ctx.fillStyle = mainColor;
+						ctx.beginPath();
+						ctx.arc(-2.2 + exOff, -7 + eyOff, 1.15, 0, Math.PI * 2);
+						ctx.arc(2.2 + exOff, -7 + eyOff, 1.15, 0, Math.PI * 2);
+						ctx.fill();
+
+						ctx.restore();
+					};
+
+					const draw = () => {
+						const pal = getThemePalette();
+						ctx.save();
+						if (screenShake > 0) {
+							const sx = (Math.random() - 0.5) * screenShake;
+							const sy = (Math.random() - 0.5) * screenShake;
+							ctx.translate(sx, sy);
+						}
+
+						ctx.fillStyle = pal.bg;
+						ctx.fillRect(0, 0, W, H);
+
+						// 36px 蓝图底网
+						ctx.strokeStyle = pal.grid;
+						ctx.lineWidth = 1;
+						ctx.beginPath();
+						for (let x = 36; x < W; x += 36) {
+							ctx.moveTo(x + 0.5, 0);
+							ctx.lineTo(x + 0.5, H);
+						}
+						for (let y = 36; y < H; y += 36) {
+							ctx.moveTo(0, y + 0.5);
+							ctx.lineTo(W, y + 0.5);
+						}
+						ctx.stroke();
+
+						const shieldedCover =
+							state === 'playing' && (boss.curtainPhase === 'charge' || boss.curtainPhase === 'clash')
+								? findBlockingCover(boss.x, boss.y, player.x, player.y)
+								: null;
+
+						ambientPetals.forEach((ap) => drawAmbientPetal(ap, pal));
+						drawCoverShadows(pal, shieldedCover);
+						drawObstacles(pal);
+						if (state === 'pickup') {
+							drawDroppedShoes(pal);
+						} else {
+							drawBoss(pal);
+						}
+						petals.forEach((p) => drawPetal(p, pal));
+						drawCurtainEffect(pal);
+						drawPlayer(pal);
+
+						if (shieldedCover && boss.curtainPhase === 'charge') {
+							ctx.save();
+							ctx.font = '700 10px ui-monospace, monospace';
+							ctx.fillStyle = pal.petalTeal;
+							ctx.textAlign = 'center';
+							ctx.fillText('[✓ 隔绝余香]', player.x, player.y - 22);
+							ctx.restore();
+						}
+
+						particles.forEach((p) => {
+							ctx.save();
+							ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+							ctx.translate(p.x, p.y);
+							ctx.rotate(p.rot);
+							ctx.fillStyle = p.color;
+							ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+							ctx.restore();
+						});
+
+						popups.forEach((f) => {
+							ctx.save();
+							ctx.globalAlpha = Math.max(0, f.life / 0.55);
+							ctx.font = '800 13px ui-monospace, monospace';
+							ctx.fillStyle = f.color || pal.amber;
+							ctx.textAlign = 'center';
+							ctx.fillText(f.text, f.x, f.y);
+							ctx.restore();
+						});
+
+						ctx.restore();
+					};
+
+					const loop = (now) => {
+						if (!document.body.contains(canvas)) return;
+						if (!lastTime) lastTime = now;
+						const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+						lastTime = now;
+						update(dt);
+						draw();
+						rafId = window.requestAnimationFrame(loop);
+					};
+
+					const isSearchOpen = () => {
+						const modal = document.getElementById('schema-search-modal');
+						return Boolean(modal && !modal.hidden && modal.getAttribute('aria-hidden') !== 'true');
+					};
+
+					const onKeyDown = (e) => {
+						const target = e.target;
+						const inInput =
+							target instanceof HTMLElement &&
+							(target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+						if (inInput || isSearchOpen()) return;
+
+						if (state === 'lose' && (e.code === 'Space' || e.code === 'KeyR')) {
+							e.preventDefault();
+							startMatch();
+							return;
+						}
+
+						if (state === 'pickup' && e.code === 'Space') {
+							e.preventDefault();
+							finalizeVictory();
+							return;
+						}
+
+						if (state !== 'playing' && state !== 'pickup') return;
+
+						if (
+							e.code === 'ArrowUp' ||
+							e.code === 'ArrowDown' ||
+							e.code === 'ArrowLeft' ||
+							e.code === 'ArrowRight' ||
+							e.code === 'Space'
+						) {
+							e.preventDefault();
+						}
+						keys.add(e.code);
+						if (state === 'playing' && (e.code === 'Space' || e.code === 'KeyJ' || e.code === 'KeyZ')) {
+							performSlash();
+						}
+					};
+
+					const onKeyUp = (e) => {
+						keys.delete(e.code);
+					};
+
+					const toCanvasCoords = (e) => {
+						const rect = canvas.getBoundingClientRect();
+						return {
+							x: ((e.clientX - rect.left) / rect.width) * W,
+							y: ((e.clientY - rect.top) / rect.height) * H,
+						};
+					};
+
+					const onPointerDown = (e) => {
+						if (state !== 'playing' && state !== 'pickup') return;
+						const pt = toCanvasCoords(e);
+						if (state === 'pickup' && droppedShoes) {
+							if (Math.hypot(pt.x - droppedShoes.x, pt.y - droppedShoes.y) <= 60) {
+								finalizeVictory();
+								return;
+							}
+						}
+						pointerDown = true;
+						pointerMoved = false;
+						pointerStartX = pt.x;
+						pointerStartY = pt.y;
+						pointerX = pt.x;
+						pointerY = pt.y;
+						if (state === 'playing') performSlash();
+					};
+
+					const onPointerMove = (e) => {
+						if (!pointerDown || (state !== 'playing' && state !== 'pickup')) return;
+						const pt = toCanvasCoords(e);
+						pointerX = pt.x;
+						pointerY = pt.y;
+						if (Math.hypot(pt.x - pointerStartX, pt.y - pointerStartY) > 8) {
+							pointerMoved = true;
+						}
+					};
+
+					const onPointerUp = () => {
+						pointerDown = false;
+						pointerMoved = false;
+					};
+
+					const onModeClick = (e) => {
+						const btn = e.currentTarget;
+						if (!(btn instanceof HTMLButtonElement) || btn.disabled) return;
+						const nextMode = btn.getAttribute('data-alriune-mode');
+						if (nextMode !== 'normal' && nextMode !== 'hard') return;
+						if (nextMode === mode && state === 'idle') return;
+						mode = nextMode;
+						showIdle();
+					};
+
+					const onResetClick = () => {
+						showIdle();
+					};
+
+					const onTouchSlash = () => {
+						performSlash();
+					};
+
+					const onFragmentChange = () => syncMetaUi();
+
+					window.addEventListener('keydown', onKeyDown);
+					window.addEventListener('keyup', onKeyUp);
+					window.addEventListener('pointerup', onPointerUp);
+					window.addEventListener('schema:fragment-change', onFragmentChange);
+					window.addEventListener('resize', setupCanvas);
+					canvas.addEventListener('pointerdown', onPointerDown);
+					canvas.addEventListener('pointermove', onPointerMove);
+					modeBtns.forEach((btn) => btn.addEventListener('click', onModeClick));
+					if (resetBtn) resetBtn.addEventListener('click', onResetClick);
+					if (touchSlashBtn) touchSlashBtn.addEventListener('click', onTouchSlash);
+
+					showIdle();
+					rafId = window.requestAnimationFrame(loop);
+
+					window.__alriuneCleanup = () => {
+						if (rafId) window.cancelAnimationFrame(rafId);
+						window.removeEventListener('keydown', onKeyDown);
+						window.removeEventListener('keyup', onKeyUp);
+						window.removeEventListener('pointerup', onPointerUp);
+						window.removeEventListener('schema:fragment-change', onFragmentChange);
+						window.removeEventListener('resize', setupCanvas);
+						canvas.removeEventListener('pointerdown', onPointerDown);
+						canvas.removeEventListener('pointermove', onPointerMove);
+						modeBtns.forEach((btn) => btn.removeEventListener('click', onModeClick));
+						if (resetBtn) resetBtn.removeEventListener('click', onResetClick);
+						if (touchSlashBtn) touchSlashBtn.removeEventListener('click', onTouchSlash);
+						window.__alriuneCleanup = null;
+					};
+				};
+
+				const initLabPage = () => {
+					bindLabBoil();
+					const panel = document.getElementById('alriune-panel');
+					if (isAlriuneDiscovered()) {
+						if (panel) panel.hidden = false;
+						mountAlriune();
+					} else if (panel) {
+						panel.hidden = true;
+					}
+				};
+
+				initLabPage();
 				if (!window.__schemaLabBound) {
 					window.__schemaLabBound = true;
-					document.addEventListener('astro:page-load', bindLab);
+					document.addEventListener('astro:page-load', initLabPage);
+					document.addEventListener('astro:before-swap', () => {
+						if (window.__labBoilCleanup) window.__labBoilCleanup();
+						if (window.__alriuneCleanup) window.__alriuneCleanup();
+					});
 				}
 			})();
 		</script>

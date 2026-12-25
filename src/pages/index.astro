@@ -5,6 +5,7 @@ import avatarImg from '../assets/avatar.jpg';
 import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import FormattedDate from '../components/FormattedDate.astro';
+import FragmentIcon from '../components/FragmentIcon.astro';
 import Header from '../components/Header.astro';
 import NodeMarker from '../components/NodeMarker.astro';
 import OctahedronStat from '../components/OctahedronStat.astro';
@@ -79,6 +80,29 @@ const packPool: PackPoolItem[] = [
 const packPoolJson = JSON.stringify(packPool).replace(/</g, '\\u003c');
 const whispersJson = JSON.stringify(WHISPERS).replace(/</g, '\\u003c');
 const initialWhisper = WHISPERS[0];
+
+const RELICS: Array<{
+	id: 'golden-thread' | 'floral-shoes';
+	code: string;
+	name: string;
+	desc: string;
+	theme: 'gold' | 'floral';
+}> = [
+	{
+		id: 'golden-thread',
+		code: 'RELIC // 01',
+		name: '金线',
+		desc: '自百货深处寻得的纯金细丝，在轮回般的重访与剪裁间，等待被织成金质织物。',
+		theme: 'gold',
+	},
+	{
+		id: 'floral-shoes',
+		code: 'RELIC // 02',
+		name: '花鞋',
+		desc: '在爱娜温曾存在的地方，留下了一双花鞋。',
+		theme: 'floral',
+	},
+];
 ---
 
 <!doctype html>
@@ -121,8 +145,136 @@ const initialWhisper = WHISPERS[0];
 			.bento-control {
 				grid-column: span 3;
 			}
+			.bento-relics {
+				grid-column: span 12;
+			}
 			.bento-friends {
 				grid-column: span 12;
+			}
+			.home-relics-panel {
+				padding: 1.35rem 1.45rem;
+			}
+			.home-relics-count {
+				font-family: var(--font-mono);
+				font-size: 0.68rem;
+				letter-spacing: 0.12em;
+				color: var(--ink-muted);
+				white-space: nowrap;
+			}
+			.home-relics-grid {
+				display: grid;
+				grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+				gap: 0.95rem;
+				list-style: none;
+				margin: 0;
+				padding: 0;
+			}
+			.home-relic-card {
+				display: flex;
+				align-items: center;
+				gap: 0.95rem;
+				padding: 0.9rem 1.05rem;
+				border: 1px solid var(--border);
+				background: color-mix(in srgb, var(--surface-subtle) 84%, transparent);
+				clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+				transition:
+					border-color 180ms var(--ease-schema),
+					background-color 180ms var(--ease-schema),
+					box-shadow 180ms var(--ease-schema),
+					transform 180ms var(--ease-schema);
+			}
+			.home-relic-card:hover {
+				transform: translateY(-1px);
+			}
+			.home-relic-card[data-relic-theme='gold'] {
+				border-color: color-mix(in srgb, var(--gold) 62%, var(--border));
+				background: color-mix(in srgb, var(--gold-soft) 45%, var(--surface-subtle));
+			}
+			.home-relic-card[data-relic-theme='gold']:hover {
+				border-color: var(--gold);
+				box-shadow: 0 0 18px var(--gold-soft);
+			}
+			.home-relic-card[data-relic-theme='floral'] {
+				border-color: rgba(224, 108, 168, 0.56);
+				background: color-mix(in srgb, rgba(244, 114, 182, 0.12) 55%, var(--surface-subtle));
+			}
+			.home-relic-card[data-relic-theme='floral']:hover {
+				border-color: #f472b6;
+				box-shadow: 0 0 18px rgba(244, 114, 182, 0.22), 0 0 10px rgba(45, 212, 191, 0.14);
+			}
+			:global([data-theme='light']) .home-relic-card[data-relic-theme='floral'] {
+				border-color: rgba(184, 51, 122, 0.42);
+				background: color-mix(in srgb, rgba(230, 73, 128, 0.08) 65%, var(--surface));
+			}
+			:global([data-theme='light']) .home-relic-card[data-relic-theme='floral']:hover {
+				border-color: #b8337a;
+				box-shadow: 0 4px 16px rgba(184, 51, 122, 0.14);
+			}
+			.home-relic-icon {
+				flex-shrink: 0;
+				width: 46px;
+				height: 46px;
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				border: 1px solid var(--border-strong);
+				background: var(--bg-deep);
+				clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+			}
+			.home-relic-card[data-relic-theme='gold'] .home-relic-icon {
+				border-color: var(--gold);
+				color: var(--gold);
+				box-shadow: inset 0 0 12px var(--gold-soft);
+			}
+			.home-relic-card[data-relic-theme='floral'] .home-relic-icon {
+				border-color: #2dd4bf;
+				color: #f472b6;
+				box-shadow: inset 0 0 12px rgba(45, 212, 191, 0.16);
+			}
+			:global([data-theme='light']) .home-relic-card[data-relic-theme='floral'] .home-relic-icon {
+				border-color: #0d9488;
+				color: #b8337a;
+				box-shadow: inset 0 0 10px rgba(13, 148, 136, 0.12);
+			}
+			.home-relic-body {
+				min-width: 0;
+				flex: 1;
+				display: flex;
+				flex-direction: column;
+				gap: 0.2rem;
+			}
+			.home-relic-code {
+				font-family: var(--font-mono);
+				font-size: 0.62rem;
+				letter-spacing: 0.14em;
+				color: var(--ink-muted);
+			}
+			.home-relic-card[data-relic-theme='gold'] .home-relic-code {
+				color: var(--gold);
+			}
+			.home-relic-card[data-relic-theme='floral'] .home-relic-code {
+				color: #2dd4bf;
+			}
+			:global([data-theme='light']) .home-relic-card[data-relic-theme='floral'] .home-relic-code {
+				color: #0f766e;
+			}
+			.home-relic-name {
+				font-family: var(--font-serif);
+				font-size: 1.06rem;
+				font-weight: 700;
+				line-height: 1.25;
+				color: var(--ink-title);
+			}
+			.home-relic-desc {
+				margin: 0;
+				font-size: 0.8rem;
+				line-height: 1.5;
+				color: var(--ink-body);
+			}
+			@media (max-width: 720px) {
+				.home-relics-grid {
+					grid-template-columns: 1fr;
+				}
 			}
 			.home-friends-panel {
 				padding: 1.35rem 1.45rem;
@@ -456,15 +608,6 @@ const initialWhisper = WHISPERS[0];
 				opacity: 0.78;
 			}
 			.avatar-bubble-owned[hidden] {
-				display: none !important;
-			}
-			.ident-badge--fragment {
-				border-color: var(--gold);
-				background: var(--gold-soft);
-				color: var(--gold);
-				font-weight: 700;
-			}
-			.ident-badge--fragment[hidden] {
 				display: none !important;
 			}
 			@media (prefers-reduced-motion: reduce) {
@@ -1168,12 +1311,6 @@ const initialWhisper = WHISPERS[0];
 								<span class="ident-badge">{SITE_AUTHOR}</span>
 								<span class="ident-badge">Astro 7.5 Static</span>
 								<span class="ident-badge">Schemacraft</span>
-								<span
-									class="ident-badge ident-badge--fragment"
-									id="badge-golden-thread"
-									hidden
-									title="已收集彩蛋碎片：金线"
-								>✦ 金线</span>
 							</div>
 							<button
 								type="button"
@@ -1369,6 +1506,33 @@ const initialWhisper = WHISPERS[0];
 						>
 							🎲 投掷抽取卡包
 						</button>
+					</div>
+				</section>
+
+				<!-- RELICS // 已收集残片（默认隐藏，收集 >= 1 枚后自动显现） -->
+				<section class="bento-cell bento-relics" id="home-relics-section" style="--i: 4.5" hidden>
+					<div class="schema-panel home-relics-panel">
+						<div class="bento-head">
+							<span class="bento-head-left">
+								<span class="bento-head-dot" aria-hidden="true"></span>
+								<span>RELICS // 已收集残片</span>
+							</span>
+							<span class="home-relics-count" id="home-relics-count">COLLECTED · 00</span>
+						</div>
+						<ul class="home-relics-grid">
+							{RELICS.map((relic) => (
+								<li class="home-relic-card" data-relic-id={relic.id} data-relic-theme={relic.theme} hidden>
+									<span class="home-relic-icon" aria-hidden="true">
+										<FragmentIcon name={relic.id} size={28} />
+									</span>
+									<div class="home-relic-body">
+										<span class="home-relic-code">{relic.code}</span>
+										<span class="home-relic-name">{relic.name}</span>
+										<p class="home-relic-desc">{relic.desc}</p>
+									</div>
+								</li>
+							))}
+						</ul>
 					</div>
 				</section>
 
@@ -1594,12 +1758,25 @@ const initialWhisper = WHISPERS[0];
 					document.documentElement.dataset.theme === 'crimson' ? 'crimson' : 'standard';
 
 				const syncFragmentBadges = () => {
-					const badge = document.getElementById('badge-golden-thread');
-					if (!badge) return;
-					const hasGold = Boolean(
-						window.__schemaFragments && window.__schemaFragments.has('golden-thread'),
-					);
-					badge.hidden = !hasGold;
+					const section = document.getElementById('home-relics-section');
+					const countEl = document.getElementById('home-relics-count');
+					if (!section) return;
+					const cards = section.querySelectorAll('[data-relic-id]');
+					let collectedCount = 0;
+					cards.forEach((card) => {
+						const id = card.getAttribute('data-relic-id');
+						const owned = Boolean(
+							id && window.__schemaFragments && window.__schemaFragments.has(id),
+						);
+						if (card instanceof HTMLElement) {
+							card.hidden = !owned;
+						}
+						if (owned) collectedCount += 1;
+					});
+					section.hidden = collectedCount === 0;
+					if (countEl) {
+						countEl.textContent = `COLLECTED · ${String(collectedCount).padStart(2, '0')}`;
+					}
 				};
 
 				const refillWhisperDeck = (poolItems, forceCrimsonFirst) => {
@@ -1616,19 +1793,6 @@ const initialWhisper = WHISPERS[0];
 							const tmp = deck[0];
 							deck[0] = deck[crmIdx];
 							deck[crmIdx] = tmp;
-						}
-					} else {
-						const hasGold = Boolean(
-							window.__schemaFragments && window.__schemaFragments.has('golden-thread'),
-						);
-						if (!hasGold) {
-							const hintIdx = deck.findIndex((item) => item.id === 'hint-pat-head');
-							if (hintIdx > 2) {
-								const targetIdx = Math.floor(Math.random() * 3);
-								const tmp = deck[targetIdx];
-								deck[targetIdx] = deck[hintIdx];
-								deck[hintIdx] = tmp;
-							}
 						}
 					}
 					return deck;
@@ -1747,7 +1911,7 @@ const initialWhisper = WHISPERS[0];
 						if (!alreadyOwned && window.__schemaFragments) {
 							window.__schemaFragments.grant('golden-thread', {
 								name: '金线',
-								desc: '散发微弱金光的丝线残片，似乎能用来缝合某种深红衣装。',
+								desc: '自百货深处寻得的纯金细丝，在轮回般的重访与剪裁间，等待被织成金质织物。',
 							});
 						} else if (alreadyOwned) {
 							showOwned = true;
