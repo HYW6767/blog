@@ -509,7 +509,7 @@ hr {
 	position: absolute;
 	top: 0;
 	bottom: 0;
-	width: 82px;
+	width: 84px;
 	background: linear-gradient(180deg, #10209e 0%, #1e3bff 38%, #5874ff 52%, #1a32d8 72%, #0c1768 100%);
 	-webkit-mask-image: url('/textures/ink-side-splatter.webp');
 	mask-image: url('/textures/ink-side-splatter.webp');
@@ -520,18 +520,18 @@ hr {
 }
 
 .pack-ink-sides::before {
-	left: -9px;
+	left: -13px;
 }
 
 .pack-ink-sides::after {
-	right: -9px;
+	right: -13px;
 	transform: scaleX(-1) scaleY(-1);
 }
 
-/* 第 3 层：整卡真实透明 Alpha WebP 水墨底板（放大 inset 使实心黑墨核饱满托住全部内容） */
+/* 第 3 层：整卡真实透明 Alpha WebP 水墨底板（百分比自适应 inset，确保任意宽窄卡片黑墨与蓝墨比例一致） */
 .pack-black-fill {
 	position: absolute;
-	inset: -24px -48px -26px -48px;
+	inset: -12% -5.8% -13% -5.8%;
 	background: url('/textures/ink-card-body.webp') no-repeat center / 100% 100%;
 	filter: none;
 	pointer-events: none;
@@ -558,7 +558,9 @@ hr {
 [data-theme='light'] .schema-node-item:hover .pack-ink-sides,
 [data-theme='light'] .schema-node-item:focus-within .pack-ink-sides,
 [data-theme='light'] .friend-card:hover .pack-ink-sides,
-[data-theme='light'] .friend-card:focus-visible .pack-ink-sides {
+[data-theme='light'] .friend-card:focus-visible .pack-ink-sides,
+[data-theme='light'] .project-card:hover .pack-ink-sides,
+[data-theme='light'] .project-card:focus-visible .pack-ink-sides {
 	opacity: 0.58;
 }
 
@@ -1143,7 +1145,7 @@ hr {
 		padding: 1.1rem 1.1rem;
 	}
 	.pack-black-fill {
-		inset: -18px -28px -20px -28px;
+		inset: -12% -5.8% -13% -5.8%;
 	}
 	.schema-section-frame {
 		padding: 2rem 0.9rem 1.15rem 1.35rem;

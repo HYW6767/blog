@@ -396,9 +396,6 @@ const postUrls = allPosts.map((post) => `/blog/${post.id}/`);
 			.note-pack-card {
 				padding: 0.95rem 1.05rem;
 			}
-			.note-pack-card :global(.pack-black-fill) {
-				inset: -16px -28px -18px -28px;
-			}
 			.note-pack-card::after {
 				width: 170px;
 				height: 66px;
@@ -407,13 +404,13 @@ const postUrls = allPosts.map((post) => `/blog/${post.id}/`);
 			}
 			.note-pack-card :global(.pack-ink-sides::before),
 			.note-pack-card :global(.pack-ink-sides::after) {
-				width: 62px;
+				width: 68px;
 			}
 			.note-pack-card :global(.pack-ink-sides::before) {
-				left: -8px;
+				left: -11px;
 			}
 			.note-pack-card :global(.pack-ink-sides::after) {
-				right: -8px;
+				right: -11px;
 			}
 			.note-pack-head {
 				display: flex;

@@ -124,7 +124,23 @@ const siteUrl = Astro.site?.toString().replace(/\/$/, '') || 'https://blog.hyw67
 			}
 			.friend-card:hover .pack-ink-sides,
 			.friend-card:focus-visible .pack-ink-sides {
-				opacity: 0.92;
+				opacity: 1;
+			}
+			.friend-card::after {
+				width: 170px;
+				height: 66px;
+				top: -26px;
+				right: 4%;
+			}
+			.friend-card :global(.pack-ink-sides::before),
+			.friend-card :global(.pack-ink-sides::after) {
+				width: 68px;
+			}
+			.friend-card :global(.pack-ink-sides::before) {
+				left: -11px;
+			}
+			.friend-card :global(.pack-ink-sides::after) {
+				right: -11px;
 			}
 			.friend-desc {
 				margin: 0;

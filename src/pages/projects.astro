@@ -41,8 +41,25 @@ const STATUS_COLORS: Record<string, string> = {
 			.project-card:hover .project-name {
 				color: var(--amber);
 			}
-			.project-card:hover .pack-ink-sides {
+			.project-card:hover .pack-ink-sides,
+			.project-card:focus-visible .pack-ink-sides {
 				opacity: 1;
+			}
+			.project-card::after {
+				width: 170px;
+				height: 66px;
+				top: -26px;
+				right: 4%;
+			}
+			.project-card :global(.pack-ink-sides::before),
+			.project-card :global(.pack-ink-sides::after) {
+				width: 68px;
+			}
+			.project-card :global(.pack-ink-sides::before) {
+				left: -11px;
+			}
+			.project-card :global(.pack-ink-sides::after) {
+				right: -11px;
 			}
 			.project-head {
 				display: flex;
