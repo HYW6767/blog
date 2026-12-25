@@ -8,6 +8,15 @@ import { defineConfig, fontProviders } from 'astro/config';
 export default defineConfig({
 	site: 'https://blog.hyw67.workers.dev',
 	integrations: [mdx(), sitemap()],
+	markdown: {
+		shikiConfig: {
+			themes: {
+				dark: 'github-dark',
+				light: 'github-light',
+			},
+			defaultColor: 'dark',
+		},
+	},
 	fonts: [
 		{
 			provider: fontProviders.local(),

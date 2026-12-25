@@ -31,9 +31,9 @@ const textShadowId = `schema-wm-shadow-${variant}`;
 				</mask>
 				<!-- 干净通透的蓝图靛蓝线性渐变（非格子布填充） -->
 				<linearGradient id={fillGradId} x1="0%" y1="0%" x2="0%" y2="100%">
-					<stop offset="0%" stop-color="#223370" />
-					<stop offset="55%" stop-color="#2C4494" />
-					<stop offset="100%" stop-color="#3957B8" />
+					<stop offset="0%" style="stop-color: var(--wm-fill-top)" />
+					<stop offset="55%" style="stop-color: var(--wm-fill-mid)" />
+					<stop offset="100%" style="stop-color: var(--wm-fill-bot)" />
 				</linearGradient>
 				<filter id={textShadowId} x="-15%" y="-25%" width="130%" height="150%">
 					<feDropShadow dx="0" dy="2" stdDeviation="2.4" flood-color="#1E3BFF" flood-opacity="0.32" />
@@ -70,7 +70,7 @@ const textShadowId = `schema-wm-shadow-${variant}`;
 			<!-- 上方图签副标：图式档案 ━━━━ 个人博客 -->
 			<g class="wm-kicker">
 				<text x="16" y="21" font-size="11.5" font-weight="600" letter-spacing="3.2" fill="currentColor">图式档案</text>
-				<line x1="90" y1="15.5" x2="244" y2="15.5" stroke="#7E9BFF" stroke-width="1" opacity="0.88" />
+				<line x1="90" y1="15.5" x2="244" y2="15.5" stroke="var(--wm-kicker-line)" stroke-width="1" opacity="0.88" />
 				<line x1="90" y1="18.5" x2="244" y2="18.5" stroke="currentColor" stroke-width="0.6" opacity="0.55" />
 				<text x="252" y="21" font-size="11.5" font-weight="600" letter-spacing="3.2" fill="currentColor">个人博客</text>
 			</g>
@@ -85,22 +85,22 @@ const textShadowId = `schema-wm-shadow-${variant}`;
 				letter-spacing="-0.4"
 				fill={`url(#${fillGradId})`}
 				fill-opacity="0.86"
-				stroke="#F4F6FC"
+				stroke="var(--wm-stroke)"
 				stroke-width="2.2"
 				stroke-linejoin="round"
 				filter={`url(#${textShadowId})`}
 			>HYW's Schema</text>
 
 			<!-- 右上角倾斜手写角标：Log -->
-			<g transform="translate(344, 33) rotate(-12)" filter={`url(#${glowId})`}>
+			<g class="wm-log-group" transform="translate(344, 33) rotate(-12)" filter={`url(#${glowId})`}>
 				<text
 					x="0"
 					y="0"
 					class="wm-script-log"
 					font-size="27"
 					font-weight="800"
-					fill="#14225A"
-					stroke="#DCE6FF"
+					fill="var(--wm-log-fill)"
+					stroke="var(--wm-log-stroke)"
 					stroke-width="1.35"
 					stroke-linejoin="round"
 				>Log</text>
@@ -115,8 +115,8 @@ const textShadowId = `schema-wm-shadow-${variant}`;
 					<path d="M8 0H0v8" fill="none" stroke="currentColor" stroke-width="0.5" opacity="0.22" />
 				</pattern>
 				<linearGradient id={fillGradId} x1="0%" y1="0%" x2="0%" y2="100%">
-					<stop offset="0%" stop-color="#223370" />
-					<stop offset="100%" stop-color="#3957B8" />
+					<stop offset="0%" style="stop-color: var(--wm-fill-top)" />
+					<stop offset="100%" style="stop-color: var(--wm-fill-bot)" />
 				</linearGradient>
 			</defs>
 			<rect x="-4" y="4" width="224" height="33" fill={`url(#${gridPatternId})`} opacity="0.7" />
@@ -133,7 +133,7 @@ const textShadowId = `schema-wm-shadow-${variant}`;
 				letter-spacing="-0.3"
 				fill={`url(#${fillGradId})`}
 				fill-opacity="0.88"
-				stroke="#F4F6FC"
+				stroke="var(--wm-stroke)"
 				stroke-width="1.5"
 				stroke-linejoin="round"
 			>HYW's Schema</text>
@@ -144,8 +144,8 @@ const textShadowId = `schema-wm-shadow-${variant}`;
 					class="wm-script-log"
 					font-size="14"
 					font-weight="800"
-					fill="#14225A"
-					stroke="#DCE6FF"
+					fill="var(--wm-log-fill)"
+					stroke="var(--wm-log-stroke)"
 					stroke-width="0.95"
 					stroke-linejoin="round"
 				>Log</text>
@@ -160,9 +160,30 @@ const textShadowId = `schema-wm-shadow-${variant}`;
 		align-items: center;
 		max-width: 100%;
 		color: #a9bcff;
+		--wm-fill-top: #223370;
+		--wm-fill-mid: #2c4494;
+		--wm-fill-bot: #3957b8;
+		--wm-stroke: #f4f6fc;
+		--wm-kicker-line: #7e9bff;
+		--wm-log-fill: #14225a;
+		--wm-log-stroke: #dce6ff;
 	}
 	:global([data-theme='light']) .schema-wm {
-		color: #241f1b;
+		color: #334e7a;
+		--wm-fill-top: #1432c8;
+		--wm-fill-mid: #1e3bff;
+		--wm-fill-bot: #3858e8;
+		--wm-stroke: #0f172a;
+		--wm-kicker-line: #1e3bff;
+		--wm-log-fill: #eef3fc;
+		--wm-log-stroke: #1432c8;
+	}
+	:global([data-theme='light']) .wm-main-text {
+		fill-opacity: 0.94;
+		filter: none;
+	}
+	:global([data-theme='light']) .wm-log-group {
+		filter: none;
 	}
 	.schema-wm--hero {
 		display: block;

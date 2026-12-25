@@ -115,6 +115,7 @@ astro dev stop
 
 ## 开发与维护约定（Conventions）
 
+- **本地先行、确认后推送**：更新博客内容或代码时，必须先在本地修改并完成预览/构建验证，待用户确认无误后再执行 `git push` 推送到远程仓库。
 - **保持轻量**：无充分理由不要引入 React、Vue、Svelte、Tailwind 等额外前端框架或重量级依赖。
 - **页面完整性**：所有 HTML 页面必须声明 `<html lang="zh-CN">` 并引入 `<BaseHead title={...} description={...} />`（统一负责加载 `global.css`、字体预加载、主题防闪烁、Canonical/OG/Twitter/Sitemap/RSS 元信息）。
 - **路由与订阅同步**：若调整文章 URL 结构或正式部署域名，请同步检查 `astro.config.mjs` 的 `site` 配置与 `src/pages/rss.xml.js` 中的 `link` 生成逻辑。

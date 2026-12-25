@@ -2,7 +2,7 @@
   Schema / Blueprint Archive aesthetic inspired by Limbus Company's Schemacraft mode.
   100% original CSS & inline SVG geometry, tuned for comfortable Chinese long-form reading.
   Default: cold blueprint dark theme (#0C0E13 + electric cobalt #3F5AE0).
-  Optional toggle: [data-theme='light'] warm archival paper theme (#F1EADC + bronze).
+  Optional toggle: [data-theme='light'] cold daylight blueprint / tracing paper theme (#EEF2F7 + cobalt).
 */
 
 :root {
@@ -56,45 +56,45 @@
 }
 
 [data-theme='light'] {
-	--accent: #0e24b8;
-	--accent-bright: #1632e0;
-	--accent-deep: #0b1b8c;
-	--accent-soft: rgba(14, 36, 184, 0.1);
-	--blueprint-light: #1632e0;
-	--amber: #b85a14;
-	--danger: #a8241e;
-	--danger-soft: rgba(168, 36, 30, 0.1);
-	--gold: #8b6228;
-	--gold-dim: #a87d3e;
-	--gold-soft: rgba(139, 98, 40, 0.11);
-	--mint: #3d756d;
-	--mint-soft: rgba(61, 117, 109, 0.11);
+	--accent: #1432c8;
+	--accent-bright: #1e3bff;
+	--accent-deep: #0c1f8c;
+	--accent-soft: rgba(30, 59, 255, 0.085);
+	--blueprint-light: #1a38d4;
+	--amber: #c86414;
+	--danger: #c62828;
+	--danger-soft: rgba(198, 40, 40, 0.1);
+	--gold: #9a6b1f;
+	--gold-dim: #b48334;
+	--gold-soft: rgba(154, 107, 31, 0.11);
+	--mint: #23746b;
+	--mint-soft: rgba(35, 116, 107, 0.11);
 
-	--bg: #f1eadc;
-	--bg-deep: #e6dcc7;
-	--bg-grid: rgba(139, 98, 40, 0.08);
-	--surface: #f8f3e8;
-	--surface-subtle: #ece3d1;
-	--surface-hover: #fdfaf2;
-	--ink-title: #1d1916;
-	--ink-body: #2f2924;
-	--ink-muted: #6f6458;
-	--silver: #8b6228;
-	--silver-bright: #6f4c1c;
-	--border: rgba(29, 25, 22, 0.32);
-	--border-strong: rgba(29, 25, 22, 0.72);
-	--inner-frame: rgba(29, 25, 22, 0.14);
-	--corner-color: #1d1916;
-	--boil-stroke: #1d1916;
-	--card-ink-splash: rgba(22, 50, 224, 0.36);
-	--card-ink-splash-2: rgba(46, 66, 184, 0.28);
-	--ink-bloom: rgba(46, 66, 184, 0.38);
-	--ink-bloom-stroke: rgba(46, 66, 184, 0.55);
-	--ink-splatter: rgba(29, 25, 22, 0.65);
-	--ink-core: rgba(29, 25, 22, 0.62);
-	--geo-stroke: rgba(45, 38, 30, 0.12);
-	--rail-line: rgba(139, 98, 40, 0.3);
-	--box-shadow: 0 8px 22px rgba(29, 25, 22, 0.12);
+	--bg: #eef2f7;
+	--bg-deep: #e2e8f1;
+	--bg-grid: rgba(30, 59, 255, 0.068);
+	--surface: #f8fafd;
+	--surface-subtle: #edf2f9;
+	--surface-hover: #ffffff;
+	--ink-title: #0f172a;
+	--ink-body: #273449;
+	--ink-muted: #5c6b82;
+	--silver: #64748b;
+	--silver-bright: #334155;
+	--border: rgba(15, 23, 42, 0.22);
+	--border-strong: rgba(15, 23, 42, 0.62);
+	--inner-frame: rgba(15, 23, 42, 0.13);
+	--corner-color: #0f172a;
+	--boil-stroke: #0f172a;
+	--card-ink-splash: rgba(30, 59, 255, 0.42);
+	--card-ink-splash-2: rgba(59, 91, 255, 0.3);
+	--ink-bloom: rgba(30, 59, 255, 0.26);
+	--ink-bloom-stroke: rgba(20, 50, 200, 0.48);
+	--ink-splatter: rgba(15, 23, 42, 0.52);
+	--ink-core: rgba(248, 250, 253, 0.94);
+	--geo-stroke: rgba(15, 23, 42, 0.11);
+	--rail-line: rgba(20, 50, 200, 0.26);
+	--box-shadow: 0 8px 24px rgba(15, 23, 42, 0.09);
 }
 
 html {
@@ -187,6 +187,9 @@ a:hover {
 	color: var(--accent-bright);
 	text-decoration-color: var(--accent-bright);
 }
+[data-theme='light'] a {
+	text-decoration-color: rgba(20, 50, 200, 0.32);
+}
 
 p {
 	margin: 0 0 1.15em;
@@ -256,6 +259,18 @@ pre > code {
 	all: unset;
 	font-family: inherit;
 	color: inherit;
+}
+
+[data-theme='light'] pre {
+	background-color: #f4f7fc !important;
+	color: #1e293b !important;
+	border-color: var(--border);
+	border-left: 3px solid var(--accent);
+}
+[data-theme='light'] pre.astro-code,
+[data-theme='light'] pre.astro-code span {
+	color: var(--shiki-light) !important;
+	background-color: transparent !important;
 }
 
 blockquote {
@@ -333,8 +348,8 @@ hr {
 
 [data-theme='light'] .schema-panel {
 	box-shadow:
-		0 2px 10px rgba(29, 25, 22, 0.08),
-		0 8px 22px rgba(29, 25, 22, 0.06);
+		0 2px 10px rgba(15, 23, 42, 0.06),
+		0 8px 22px rgba(15, 23, 42, 0.05);
 }
 
 /* 外层断续手绘白框（45° 微切角效果，仅装饰层抖动，文字锐利） */
@@ -476,21 +491,40 @@ hr {
 }
 
 [data-theme='light'] .pack-card {
-	background-color: rgba(241, 234, 220, 0.52);
-	box-shadow: 0 6px 18px rgba(29, 25, 22, 0.07);
+	background-color: rgba(248, 250, 253, 0.56);
+	box-shadow: 0 6px 18px rgba(15, 23, 42, 0.07);
 }
 
 [data-theme='light'] .pack-card:hover,
 [data-theme='light'] .pack-card:focus-within {
-	background-color: rgba(241, 234, 220, 0.68);
+	background-color: rgba(255, 255, 255, 0.74);
 }
 
 [data-theme='light'] .pack-card::before {
-	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='2.5,0 97.5,0 100,6 100,94 97.5,100 2.5,100 0,94 0,6' fill='none' stroke='%231d1916' stroke-width='1.2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='2.5,0 97.5,0 100,6 100,94 97.5,100 2.5,100 0,94 0,6' fill='none' stroke='%230f172a' stroke-width='1.2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
 }
 
-[data-theme='light'] .pack-card::after {
-	display: none;
+[data-theme='light'] .pack-card::after,
+[data-theme='light'] .pack-card:hover::after,
+[data-theme='light'] .pack-card:focus-within::after {
+	display: block;
+	opacity: 1;
+	background: linear-gradient(
+		180deg,
+		rgba(168, 192, 230, 0.95) 0%,
+		rgba(204, 219, 242, 0.98) 46%,
+		rgba(224, 234, 248, 0.98) 100%
+	);
+	-webkit-mask-image: url('/textures/ink-top-splatter.webp');
+	mask-image: url('/textures/ink-top-splatter.webp');
+	-webkit-mask-position: center bottom;
+	mask-position: center bottom;
+	-webkit-mask-repeat: no-repeat;
+	mask-repeat: no-repeat;
+	-webkit-mask-size: contain;
+	mask-size: contain;
+	filter: none;
+	animation: none;
 }
 
 /* 第 2 层：真实水墨毛刷遮罩裁出的不对称蓝墨泼溅（收紧至白框内侧 left/right: 2px） */
@@ -543,16 +577,26 @@ hr {
 }
 
 [data-theme='light'] .pack-black-fill {
-	background-color: rgba(248, 243, 232, 0.96);
-	background-image: none;
-	border-radius: 6px;
-	inset: 6px 12px 7px 12px;
-	box-shadow: inset 0 0 0 1px rgba(29, 25, 22, 0.08);
+	inset: -12% -5.8% -13% -5.8%;
+	border-radius: 0;
+	box-shadow: none;
+	background: linear-gradient(180deg, rgba(226, 235, 248, 0.94) 0%, rgba(213, 226, 244, 0.96) 100%);
+	-webkit-mask-image: url('/textures/ink-card-body.webp');
+	mask-image: url('/textures/ink-card-body.webp');
+	-webkit-mask-size: 100% 100%;
+	mask-size: 100% 100%;
+	-webkit-mask-repeat: no-repeat;
+	mask-repeat: no-repeat;
 	filter: none;
 }
 
 [data-theme='light'] .pack-ink-sides {
 	opacity: 0;
+}
+
+[data-theme='light'] .pack-ink-sides::before,
+[data-theme='light'] .pack-ink-sides::after {
+	background: linear-gradient(180deg, #1a38d4 0%, #3b5eff 48%, #142ba6 100%);
 }
 
 [data-theme='light'] .schema-node-item:hover .pack-ink-sides,
@@ -561,7 +605,7 @@ hr {
 [data-theme='light'] .friend-card:focus-visible .pack-ink-sides,
 [data-theme='light'] .project-card:hover .pack-ink-sides,
 [data-theme='light'] .project-card:focus-visible .pack-ink-sides {
-	opacity: 0.58;
+	opacity: 0.56;
 }
 
 .schema-node-item:hover .pack-ink-sides,
@@ -658,16 +702,6 @@ hr {
 	transition: opacity 160ms var(--ease-schema), transform 160ms var(--ease-schema);
 }
 
-[data-theme='light'] .btn {
-	background-color: #1d1916;
-	color: #f8f3e8;
-	border-color: rgba(29, 25, 22, 0.85);
-}
-
-[data-theme='light'] .btn::after {
-	border-color: #1d1916;
-}
-
 .btn:hover,
 .btn:focus-visible {
 	border-color: var(--boil-stroke);
@@ -724,6 +758,53 @@ hr {
 	animation: lineBoil 390ms steps(1) infinite;
 }
 
+[data-theme='light'] .btn {
+	background-color: #f8fafd;
+	color: #0f172a;
+	border-color: rgba(15, 23, 42, 0.72);
+	box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+}
+
+[data-theme='light'] .btn::before {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 54' preserveAspectRatio='none'%3E%3Cpath d='M10 10 L36 6 L72 9 L114 4 L152 8 L172 6 L168 20 L176 28 L166 44 L132 48 L88 45 L44 50 L12 45 L4 34 L10 22 Z' fill='%23cbd8ec' opacity='0.82'/%3E%3C/svg%3E");
+}
+
+[data-theme='light'] .btn::after {
+	border-color: #0f172a;
+}
+
+[data-theme='light'] .btn:hover,
+[data-theme='light'] .btn:focus-visible {
+	background-color: #edf3fc;
+	border-color: var(--accent-bright);
+	color: var(--accent-deep);
+}
+
+[data-theme='light'] .btn:hover::before,
+[data-theme='light'] .btn:focus-visible::before {
+	filter: drop-shadow(0 0 5px rgba(30, 59, 255, 0.25));
+}
+
+[data-theme='light'] .btn-primary {
+	background-color: #1432c8;
+	border-color: transparent;
+	color: #f8fafd;
+	box-shadow: 0 4px 14px rgba(20, 50, 200, 0.24);
+}
+
+[data-theme='light'] .btn-primary::before {
+	background-image: none;
+	border-color: #0f172a;
+	box-shadow: 0 0 4px rgba(20, 50, 200, 0.28);
+}
+
+[data-theme='light'] .btn-primary:hover,
+[data-theme='light'] .btn-primary:focus-visible {
+	background-color: #1e3bff;
+	border-color: transparent;
+	color: #ffffff;
+}
+
 /* ===== 图纸分区框 + 低透明度幽灵标题 ===== */
 .schema-section-frame {
 	position: relative;
@@ -735,7 +816,7 @@ hr {
 }
 
 [data-theme='light'] .schema-section-frame {
-	background: linear-gradient(180deg, rgba(236, 227, 209, 0.45), transparent 140px);
+	background: linear-gradient(180deg, rgba(226, 232, 241, 0.55), transparent 140px);
 }
 
 .schema-ghost-title {
@@ -899,21 +980,21 @@ hr {
 }
 
 [data-theme='light'] .node-marker[data-kind='boss'] {
-	--ink-bloom: rgba(168, 36, 30, 0.36);
-	--ink-bloom-stroke: rgba(168, 36, 30, 0.52);
-	--ink-splatter: rgba(168, 36, 30, 0.65);
+	--ink-bloom: rgba(198, 40, 40, 0.26);
+	--ink-bloom-stroke: rgba(198, 40, 40, 0.48);
+	--ink-splatter: rgba(198, 40, 40, 0.56);
 }
 
 [data-theme='light'] .node-marker[data-kind='elite'] {
-	--ink-bloom: rgba(139, 98, 40, 0.38);
-	--ink-bloom-stroke: rgba(139, 98, 40, 0.54);
-	--ink-splatter: rgba(139, 98, 40, 0.65);
+	--ink-bloom: rgba(154, 107, 31, 0.28);
+	--ink-bloom-stroke: rgba(154, 107, 31, 0.48);
+	--ink-splatter: rgba(154, 107, 31, 0.56);
 }
 
 [data-theme='light'] .node-marker[data-kind='respite'] {
-	--ink-bloom: rgba(61, 117, 109, 0.38);
-	--ink-bloom-stroke: rgba(61, 117, 109, 0.54);
-	--ink-splatter: rgba(61, 117, 109, 0.65);
+	--ink-bloom: rgba(35, 116, 107, 0.28);
+	--ink-bloom-stroke: rgba(35, 116, 107, 0.48);
+	--ink-splatter: rgba(35, 116, 107, 0.56);
 }
 
 /* 悬停/聚焦：外层墨晕迅速收束淡出，纯白抖动几何线框弹出 */
@@ -1047,6 +1128,10 @@ hr {
 	background-color: var(--accent);
 	border-color: var(--accent-bright);
 	color: #fff;
+}
+
+[data-theme='light'] .tag-pill {
+	border-color: rgba(20, 50, 200, 0.24);
 }
 
 /* ===== 战报式统计数值 ===== */
