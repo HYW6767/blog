@@ -194,10 +194,91 @@ const siteUrl = Astro.site?.toString().replace(/\/$/, '') || 'https://example.co
 				font-size: 0.88rem;
 				color: var(--ink-muted);
 			}
+			.exchange-head-row {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				flex-wrap: wrap;
+				gap: 0.75rem;
+				margin-bottom: 0.85rem;
+			}
+			.exchange-head-row .exchange-head {
+				margin-bottom: 0;
+			}
+			.apply-panel {
+				margin-top: 1.5rem;
+			}
+			.apply-panel h2 {
+				margin: 0 0 0.35rem;
+				font-size: 1.25rem;
+			}
+			.apply-lead {
+				margin: 0 0 1.15rem;
+				font-size: 0.9rem;
+				color: var(--ink-muted);
+			}
+			.apply-form {
+				display: flex;
+				flex-direction: column;
+				gap: 0.95rem;
+			}
+			.apply-grid {
+				display: grid;
+				grid-template-columns: repeat(2, minmax(0, 1fr));
+				gap: 0.9rem;
+			}
+			.apply-field {
+				display: flex;
+				flex-direction: column;
+				gap: 0.35rem;
+			}
+			.apply-field--wide {
+				grid-column: span 2;
+			}
+			.apply-label {
+				font-family: var(--font-mono);
+				font-size: 0.72rem;
+				letter-spacing: 0.1em;
+				color: var(--blueprint-light);
+			}
+			.apply-input {
+				width: 100%;
+				padding: 0.56rem 0.78rem;
+				font-family: var(--font-sans);
+				font-size: 0.92rem;
+				color: var(--ink-title);
+				background: var(--surface-subtle);
+				border: 1px solid var(--border-strong);
+				outline: none;
+				transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+			}
+			.apply-input::placeholder {
+				color: var(--ink-muted);
+			}
+			.apply-input:focus {
+				border-color: var(--accent-bright);
+				box-shadow: 0 0 0 2px var(--accent-soft);
+			}
+			.apply-actions {
+				display: flex;
+				align-items: center;
+				flex-wrap: wrap;
+				gap: 0.85rem;
+				margin-top: 0.25rem;
+			}
+			.apply-status {
+				font-family: var(--font-mono);
+				font-size: 0.78rem;
+				color: var(--mint);
+			}
 			@media (max-width: 720px) {
 				.friends-grid,
-				.exchange-grid {
+				.exchange-grid,
+				.apply-grid {
 					grid-template-columns: 1fr;
+				}
+				.apply-field--wide {
+					grid-column: span 1;
 				}
 			}
 		</style>
@@ -277,11 +358,21 @@ const siteUrl = Astro.site?.toString().replace(/\/$/, '') || 'https://example.co
 					<span class="dot" aria-hidden="true"></span>
 					<span>LINK_EXCHANGE // 本站档案</span>
 				</div>
-				<div class="exchange-head">
-					<div class="exchange-avatar-ring">
-						<Image src={avatarImg} alt={`${SITE_AUTHOR} 的头像`} width={104} height={104} class="exchange-avatar-img" />
+				<div class="exchange-head-row">
+					<div class="exchange-head">
+						<div class="exchange-avatar-ring">
+							<Image src={avatarImg} alt={`${SITE_AUTHOR} 的头像`} width={104} height={104} class="exchange-avatar-img" />
+						</div>
+						<h2>交换友链说明</h2>
 					</div>
-					<h2>交换友链说明</h2>
+					<button
+						type="button"
+						class="btn"
+						id="copy-site-info-btn"
+						data-site-info={`名称：${SITE_TITLE}\n作者：${SITE_AUTHOR}\n链接：${siteUrl}\n简介：${SITE_DESCRIPTION}`}
+					>
+						复制本站信息
+					</button>
 				</div>
 				<div class="exchange-grid">
 					<div class="exchange-row">
@@ -302,10 +393,151 @@ const siteUrl = Astro.site?.toString().replace(/\/$/, '') || 'https://example.co
 					</div>
 				</div>
 				<p class="exchange-tip">
-					欢迎通过邮箱或 GitHub Issues 留言交换友链；请提供站点名称、链接、一句话简介与徽标文字。
+					欢迎通过下方表单直接发起 GitHub Issue 友链申请，或复制模板提交。
 				</p>
 			</section>
+
+			<section id="apply" class="schema-panel apply-panel">
+				<div class="schema-kicker">
+					<span class="dot" aria-hidden="true"></span>
+					<span>LINK_APPLY // 友链申请</span>
+				</div>
+				<h2>申请加入友链</h2>
+				<p class="apply-lead">填写你的站点信息后，可一键跳转到 GitHub Issues 提交申请，或直接复制标准格式。</p>
+				<form id="friend-apply-form" class="apply-form">
+					<div class="apply-grid">
+						<label class="apply-field">
+							<span class="apply-label">NAME / 站点名称 *</span>
+							<input class="apply-input" type="text" name="name" required placeholder="例如：November Notes" />
+						</label>
+						<label class="apply-field">
+							<span class="apply-label">URL / 站点链接 *</span>
+							<input class="apply-input" type="url" name="url" required placeholder="https://example.com/" />
+						</label>
+						<label class="apply-field apply-field--wide">
+							<span class="apply-label">DESC / 一句话简介 *</span>
+							<input class="apply-input" type="text" name="description" required placeholder="介绍一下你的站点内容" />
+						</label>
+						<label class="apply-field">
+							<span class="apply-label">AVATAR / 头像或图标链接（可选）</span>
+							<input class="apply-input" type="url" name="avatar" placeholder="https://example.com/favicon.svg" />
+						</label>
+						<label class="apply-field">
+							<span class="apply-label">TAGS / 标签（可选，逗号分隔）</span>
+							<input class="apply-input" type="text" name="tags" placeholder="笔记, 随笔, 前端" />
+						</label>
+					</div>
+					<div class="apply-actions">
+						<button type="submit" class="btn btn-primary">通过 GitHub Issue 提交 →</button>
+						<button type="button" class="btn" id="copy-apply-btn">复制申请模板</button>
+						<span id="friend-apply-status" class="apply-status" role="status" aria-live="polite"></span>
+					</div>
+				</form>
+			</section>
 		</main>
+
+		<script is:inline>
+			(() => {
+				const buildApplyPayload = (form) => {
+					const fd = new FormData(form);
+					const name = String(fd.get('name') || '').trim();
+					const url = String(fd.get('url') || '').trim();
+					const description = String(fd.get('description') || '').trim();
+					const avatar = String(fd.get('avatar') || '').trim();
+					const tagsRaw = String(fd.get('tags') || '').trim();
+					const tags = tagsRaw
+						? tagsRaw
+								.split(/[,，、\s]+/)
+								.map((t) => t.trim())
+								.filter(Boolean)
+						: ['个人博客'];
+
+					const lines = [
+						'### 友链申请信息',
+						'',
+						`- **名称**：${name || '(未填写)'}`,
+						`- **链接**：${url || '(未填写)'}`,
+						`- **简介**：${description || '(未填写)'}`,
+						avatar ? `- **头像**：${avatar}` : '- **头像**：(无，可从站点抓取或使用文字徽标)',
+						`- **标签**：${tags.join(', ')}`,
+						'',
+						'```ts',
+						'{',
+						`  name: ${JSON.stringify(name)},`,
+						`  url: ${JSON.stringify(url)},`,
+						`  description: ${JSON.stringify(description)},`,
+						...(avatar ? [`  avatar: ${JSON.stringify(avatar)},`] : []),
+						`  avatarText: ${JSON.stringify((name || 'FR').slice(0, 2).toUpperCase())},`,
+						`  accent: 'cobalt',`,
+						`  tags: ${JSON.stringify(tags)},`,
+						`  group: '同频好友',`,
+						'},',
+						'```',
+					];
+					return {
+						title: `[友链申请] ${name || '新站点'}`,
+						body: lines.join('\n'),
+					};
+				};
+
+				const showStatus = (msg) => {
+					const el = document.getElementById('friend-apply-status');
+					if (!el) return;
+					el.textContent = msg;
+					window.setTimeout(() => {
+						if (el.textContent === msg) el.textContent = '';
+					}, 3200);
+				};
+
+				const copyText = async (text, okMsg) => {
+					try {
+						await navigator.clipboard.writeText(text);
+						showStatus(okMsg);
+					} catch (_) {
+						showStatus('复制失败，请手动选中复制');
+					}
+				};
+
+				const bindFriendsPage = () => {
+					const siteBtn = document.getElementById('copy-site-info-btn');
+					if (siteBtn && siteBtn.dataset.bound !== '1') {
+						siteBtn.dataset.bound = '1';
+						siteBtn.addEventListener('click', () => {
+							const info = siteBtn.getAttribute('data-site-info') || '';
+							copyText(info, '✓ 已复制本站友链信息');
+						});
+					}
+
+					const form = document.getElementById('friend-apply-form');
+					if (form instanceof HTMLFormElement && form.dataset.bound !== '1') {
+						form.dataset.bound = '1';
+						form.addEventListener('submit', (e) => {
+							e.preventDefault();
+							const { title, body } = buildApplyPayload(form);
+							const issueUrl = `https://github.com/HYW6767/blog/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
+							window.open(issueUrl, '_blank', 'noopener,noreferrer');
+							showStatus('✓ 已打开 GitHub Issue 提交页面');
+						});
+					}
+
+					const copyApplyBtn = document.getElementById('copy-apply-btn');
+					if (copyApplyBtn && copyApplyBtn.dataset.bound !== '1') {
+						copyApplyBtn.dataset.bound = '1';
+						copyApplyBtn.addEventListener('click', () => {
+							if (!(form instanceof HTMLFormElement)) return;
+							const { body } = buildApplyPayload(form);
+							copyText(body, '✓ 已复制友链申请模板');
+						});
+					}
+				};
+
+				bindFriendsPage();
+				if (!window.__schemaFriendsBound) {
+					window.__schemaFriendsBound = true;
+					document.addEventListener('astro:page-load', bindFriendsPage);
+				}
+			})();
+		</script>
 		<Footer />
 	</body>
 </html>
