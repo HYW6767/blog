@@ -83,6 +83,13 @@ const siteUrl = Astro.site?.toString().replace(/\/$/, '') || 'https://example.co
 				border: 1.5px solid var(--silver-bright);
 				background: var(--bg-deep);
 				color: var(--blueprint-light);
+				overflow: hidden;
+			}
+			.friend-avatar-img {
+				width: 100%;
+				height: 100%;
+				object-fit: cover;
+				display: block;
 			}
 			.friend-avatar[data-accent='amber'] {
 				border-color: var(--gold);
@@ -204,7 +211,7 @@ const siteUrl = Astro.site?.toString().replace(/\/$/, '') || 'https://example.co
 					<span>SCHEMA // FRIENDS · TOTAL: {String(FRIENDS.length).padStart(2, '0')}</span>
 				</div>
 				<h1>友链档案</h1>
-				<p>共收录 {FRIENDS.length} 个示例站点（可在 <code>src/data/friends.ts</code> 中替换为真实友链）。</p>
+				<p>共收录 {FRIENDS.length} 个同频好友站点。</p>
 			</div>
 
 			{groupEntries.map(([groupName, items]) => (
@@ -236,7 +243,11 @@ const siteUrl = Astro.site?.toString().replace(/\/$/, '') || 'https://example.co
 										<div class="friend-head">
 											<div class="friend-identity">
 												<span class="friend-avatar" data-accent={friend.accent ?? 'cobalt'} aria-hidden="true">
-													{friend.avatarText}
+													{friend.avatar ? (
+														<img src={friend.avatar} alt={`${friend.name} 图标`} class="friend-avatar-img" loading="lazy" />
+													) : (
+														friend.avatarText
+													)}
 												</span>
 												<div style="min-width:0;">
 													<h2 class="friend-name">{friend.name}</h2>
