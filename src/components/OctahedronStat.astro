@@ -81,13 +81,21 @@ const { coreValue, label, subValue } = Astro.props;
 					const target = pickNext();
 
 					if (reduceMotion()) {
+						die.dispatchEvent(new CustomEvent('schema:dice-roll-start', { bubbles: true }));
 						lastValue = target;
 						valEl.textContent = String(target);
+						die.dispatchEvent(
+							new CustomEvent('schema:dice-rolled', {
+								bubbles: true,
+								detail: { value: target },
+							}),
+						);
 						return;
 					}
 
 					rolling = true;
 					die.classList.add('is-rolling');
+					die.dispatchEvent(new CustomEvent('schema:dice-roll-start', { bubbles: true }));
 
 					const stepMs = 65;
 					const totalMs = 520;
@@ -103,6 +111,12 @@ const { coreValue, label, subValue } = Astro.props;
 							die.classList.remove('is-rolling');
 							rolling = false;
 							triggerPulse();
+							die.dispatchEvent(
+								new CustomEvent('schema:dice-rolled', {
+									bubbles: true,
+									detail: { value: target },
+								}),
+							);
 						} else {
 							const rollVal = ((count + target) % 6) + 1;
 							valEl.textContent = String(rollVal);
@@ -164,7 +178,7 @@ const { coreValue, label, subValue } = Astro.props;
 		background: none;
 		border: none;
 		padding: 0;
-		cursor: pointer;
+		cursor: var(--cursor-pointer, pointer);
 		filter: var(--octa-shadow);
 		transition: transform 160ms var(--ease-schema), filter 160ms var(--ease-schema);
 	}

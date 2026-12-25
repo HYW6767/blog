@@ -6,6 +6,7 @@
 */
 
 :root {
+	--cursor-pointer: pointer;
 	--accent: #0e24b8;
 	--accent-bright: #1e3bff;
 	--accent-deep: #091880;
@@ -44,6 +45,10 @@
 	--ink-core: #050609;
 	--geo-stroke: rgba(235, 240, 255, 0.11);
 	--rail-line: rgba(143, 166, 255, 0.28);
+	--cursor-glow: rgba(45, 78, 255, 0.13);
+	--cursor-grid: rgba(143, 166, 255, 0.24);
+	--cursor-axis: rgba(143, 166, 255, 0.28);
+	--cursor-axis-tag: rgba(143, 166, 255, 0.72);
 	--box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
 	--ease-schema: cubic-bezier(0.16, 1, 0.3, 1);
 
@@ -94,6 +99,10 @@
 	--ink-core: rgba(248, 250, 253, 0.94);
 	--geo-stroke: rgba(15, 23, 42, 0.11);
 	--rail-line: rgba(20, 50, 200, 0.26);
+	--cursor-glow: rgba(30, 59, 255, 0.065);
+	--cursor-grid: rgba(20, 50, 200, 0.18);
+	--cursor-axis: rgba(20, 50, 200, 0.22);
+	--cursor-axis-tag: rgba(20, 50, 200, 0.68);
 	--box-shadow: 0 8px 24px rgba(15, 23, 42, 0.09);
 }
 
@@ -604,12 +613,16 @@ hr {
 [data-theme='light'] .friend-card:hover .pack-ink-sides,
 [data-theme='light'] .friend-card:focus-visible .pack-ink-sides,
 [data-theme='light'] .project-card:hover .pack-ink-sides,
-[data-theme='light'] .project-card:focus-visible .pack-ink-sides {
+[data-theme='light'] .project-card:focus-visible .pack-ink-sides,
+[data-theme='light'] .draft-pack-card:hover .pack-ink-sides,
+[data-theme='light'] .draft-pack-card:focus-visible .pack-ink-sides {
 	opacity: 0.56;
 }
 
 .schema-node-item:hover .pack-ink-sides,
-.schema-node-item:focus-within .pack-ink-sides {
+.schema-node-item:focus-within .pack-ink-sides,
+.draft-pack-card:hover .pack-ink-sides,
+.draft-pack-card:focus-visible .pack-ink-sides {
 	opacity: 1;
 }
 
@@ -1271,7 +1284,187 @@ main {
 	mix-blend-mode: normal;
 }
 
+/* ===== 实时蓝图坐标 + 背景网格微光跟随 ===== */
+.blueprint-spotlight {
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	opacity: 0;
+	transition: opacity 280ms var(--ease-schema);
+	background: radial-gradient(
+		320px circle at var(--mx, -999px) var(--my, -999px),
+		var(--cursor-glow) 0%,
+		transparent 72%
+	);
+}
+.blueprint-spotlight.is-active {
+	opacity: 1;
+}
+.blueprint-spotlight-grid {
+	position: absolute;
+	inset: 0;
+	background-image:
+		linear-gradient(to right, var(--cursor-grid) 1px, transparent 1px),
+		linear-gradient(to bottom, var(--cursor-grid) 1px, transparent 1px);
+	background-size: 36px 36px;
+	background-position: top center;
+	-webkit-mask-image: radial-gradient(
+		210px circle at var(--mx, -999px) var(--my, -999px),
+		#000 0%,
+		rgba(0, 0, 0, 0.42) 52%,
+		transparent 100%
+	);
+	mask-image: radial-gradient(
+		210px circle at var(--mx, -999px) var(--my, -999px),
+		#000 0%,
+		rgba(0, 0, 0, 0.42) 52%,
+		transparent 100%
+	);
+}
+.blueprint-guide-x,
+.blueprint-guide-y {
+	position: absolute;
+	top: 0;
+	left: 0;
+	pointer-events: none;
+	will-change: transform;
+}
+.blueprint-guide-x {
+	width: 100%;
+	height: 1px;
+	background: repeating-linear-gradient(
+		to right,
+		var(--cursor-axis) 0,
+		var(--cursor-axis) 6px,
+		transparent 6px,
+		transparent 12px
+	);
+	transform: translate3d(0, var(--my, -999px), 0);
+}
+.blueprint-guide-y {
+	width: 1px;
+	height: 100%;
+	background: repeating-linear-gradient(
+		to bottom,
+		var(--cursor-axis) 0,
+		var(--cursor-axis) 6px,
+		transparent 6px,
+		transparent 12px
+	);
+	transform: translate3d(var(--mx, -999px), 0, 0);
+}
+.blueprint-guide-origin {
+	position: absolute;
+	top: -13px;
+	left: -13px;
+	width: 26px;
+	height: 26px;
+	border: 1px solid var(--cursor-axis);
+	transform: translate3d(var(--mx, -999px), var(--my, -999px), 0) rotate(45deg);
+	will-change: transform;
+}
+.blueprint-axis-tag {
+	position: absolute;
+	top: 0;
+	left: 0;
+	font-family: var(--font-mono);
+	font-size: 0.62rem;
+	letter-spacing: 0.08em;
+	font-variant-numeric: tabular-nums;
+	color: var(--cursor-axis-tag);
+	white-space: nowrap;
+	will-change: transform;
+}
+.blueprint-axis-tag--x {
+	transform: translate3d(calc(var(--mx, -999px) + 6px), 66px, 0);
+}
+.blueprint-axis-tag--y {
+	transform: translate3d(10px, calc(var(--my, -999px) - 16px), 0);
+}
+@media (hover: hover) and (pointer: fine) {
+	:root,
+	html {
+		--cursor-pointer: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M12 1v5M12 18v5M1 12h5M18 12h5' stroke='%23f4f6fc' stroke-width='1.35' stroke-linecap='square'/%3E%3Cpolygon points='12,6 18,12 12,18 6,12' fill='%23f2993a' fill-opacity='0.18' stroke='%23f2993a' stroke-width='1.6'/%3E%3Crect x='10.5' y='10.5' width='3' height='3' transform='rotate(45 12 12)' fill='%23f2993a'/%3E%3C/svg%3E") 12 12, pointer;
+	}
+	html[data-theme='light'] {
+		--cursor-pointer: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M12 1v5M12 18v5M1 12h5M18 12h5' stroke='%230f172a' stroke-width='1.35' stroke-linecap='square'/%3E%3Cpolygon points='12,6 18,12 12,18 6,12' fill='%23c86414' fill-opacity='0.15' stroke='%23c86414' stroke-width='1.6'/%3E%3Crect x='10.5' y='10.5' width='3' height='3' transform='rotate(45 12 12)' fill='%23c86414'/%3E%3C/svg%3E") 12 12, pointer;
+	}
+	html,
+	body {
+		cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M12 1v8M12 15v8M1 12h8M15 12h8' stroke='%23f4f6fc' stroke-width='1.25' stroke-linecap='square'/%3E%3Crect x='9' y='9' width='6' height='6' fill='none' stroke='%23f4f6fc' stroke-width='1.2'/%3E%3Crect x='11' y='11' width='2' height='2' fill='%235874ff'/%3E%3C/svg%3E") 12 12, crosshair;
+	}
+	html[data-theme='light'],
+	html[data-theme='light'] body {
+		cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M12 1v8M12 15v8M1 12h8M15 12h8' stroke='%230f172a' stroke-width='1.25' stroke-linecap='square'/%3E%3Crect x='9' y='9' width='6' height='6' fill='none' stroke='%230f172a' stroke-width='1.2'/%3E%3Crect x='11' y='11' width='2' height='2' fill='%231e3bff'/%3E%3C/svg%3E") 12 12, crosshair;
+	}
+	a,
+	button,
+	[role='button'],
+	summary,
+	select,
+	label[for],
+	input[type='range'],
+	input[type='checkbox'],
+	input[type='radio'] {
+		cursor: var(--cursor-pointer);
+	}
+	button:disabled,
+	[aria-disabled='true'] {
+		cursor: not-allowed;
+	}
+	input[type='text'],
+	input[type='search'],
+	input[type='email'],
+	input[type='url'],
+	textarea {
+		cursor: text;
+	}
+}
+.blueprint-coord-hud {
+	position: fixed;
+	right: 16px;
+	bottom: 14px;
+	z-index: 15;
+	pointer-events: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45rem;
+	padding: 0.28rem 0.62rem;
+	font-family: var(--font-mono);
+	font-size: 0.68rem;
+	letter-spacing: 0.08em;
+	font-variant-numeric: tabular-nums;
+	color: var(--ink-muted);
+	background: color-mix(in srgb, var(--surface) 84%, transparent);
+	border: 1px solid var(--border);
+	backdrop-filter: blur(4px);
+	clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+	opacity: 0.48;
+	transition: opacity 220ms var(--ease-schema), border-color 220ms var(--ease-schema);
+}
+.blueprint-coord-hud.is-active {
+	opacity: 0.86;
+	border-color: var(--border-strong);
+}
+.blueprint-coord-cross {
+	color: var(--blueprint-light);
+	font-weight: 700;
+}
+.blueprint-coord-sep {
+	opacity: 0.45;
+}
+@media (max-width: 760px), (hover: none), (pointer: coarse) {
+	.blueprint-spotlight,
+	.blueprint-coord-hud {
+		display: none !important;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
+	.blueprint-spotlight {
+		display: none !important;
+	}
 	main,
 	header.is-nav-loading .accent-bar::after {
 		animation: none !important;

@@ -117,6 +117,21 @@ import SearchModal from './SearchModal.astro';
 
 <SearchModal />
 
+<div id="blueprint-spotlight" class="blueprint-spotlight" aria-hidden="true" transition:persist="schema-spotlight">
+	<div class="blueprint-spotlight-grid"></div>
+	<div class="blueprint-guide-x"></div>
+	<div class="blueprint-guide-y"></div>
+	<div class="blueprint-guide-origin"></div>
+	<span id="blueprint-axis-x" class="blueprint-axis-tag blueprint-axis-tag--x">X:0000</span>
+	<span id="blueprint-axis-y" class="blueprint-axis-tag blueprint-axis-tag--y">Y:0000</span>
+</div>
+<div id="blueprint-coord-hud" class="blueprint-coord-hud" aria-hidden="true" transition:persist="schema-coord-hud">
+	<span class="blueprint-coord-cross">+</span>
+	<span id="blueprint-coord-xy">X:0000 Y:0000</span>
+	<span class="blueprint-coord-sep">//</span>
+	<span id="blueprint-coord-pct">00%</span>
+</div>
+
 <script is:inline>
 	(() => {
 		const root = document.documentElement;
@@ -234,6 +249,111 @@ import SearchModal from './SearchModal.astro';
 		}
 
 		syncActiveNav();
+
+		if (!window.__schemaBlueprintCursorBound) {
+			window.__schemaBlueprintCursorBound = true;
+
+			const pad4 = (n) => String(Math.max(0, Math.round(n))).padStart(4, '0');
+			let latestX = 0;
+			let latestY = 0;
+			let lastCoordText = 'X:0000 Y:0000';
+			let moveRaf = 0;
+			let scrollRaf = 0;
+			let hasPointer = false;
+
+			const getEls = () => ({
+				spotlight: document.getElementById('blueprint-spotlight'),
+				grid: document.querySelector('.blueprint-spotlight-grid'),
+				hud: document.getElementById('blueprint-coord-hud'),
+				xy: document.getElementById('blueprint-coord-xy'),
+				pct: document.getElementById('blueprint-coord-pct'),
+				axisX: document.getElementById('blueprint-axis-x'),
+				axisY: document.getElementById('blueprint-axis-y'),
+			});
+
+			const syncReadouts = () => {
+				document.querySelectorAll('[data-coord-readout]').forEach((el) => {
+					el.textContent = lastCoordText;
+				});
+			};
+
+			const updateCoord = () => {
+				moveRaf = 0;
+				const { spotlight, hud, xy, axisX, axisY } = getEls();
+				const xText = `X:${pad4(latestX)}`;
+				const yText = `Y:${pad4(latestY + window.scrollY)}`;
+				if (spotlight) {
+					spotlight.style.setProperty('--mx', `${latestX}px`);
+					spotlight.style.setProperty('--my', `${latestY}px`);
+					spotlight.classList.add('is-active');
+				}
+				lastCoordText = `${xText} ${yText}`;
+				if (xy) xy.textContent = lastCoordText;
+				if (axisX) axisX.textContent = xText;
+				if (axisY) axisY.textContent = yText;
+				if (hud) hud.classList.add('is-active');
+				syncReadouts();
+			};
+
+			const updateScroll = () => {
+				scrollRaf = 0;
+				const { grid, pct, xy, axisX, axisY } = getEls();
+				const scrollY = window.scrollY || 0;
+				if (grid) {
+					grid.style.backgroundPositionY = `${-(scrollY % 36)}px`;
+				}
+				const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+				const ratio = Math.min(100, Math.max(0, Math.round((scrollY / maxScroll) * 100)));
+				if (pct) pct.textContent = `${String(ratio).padStart(2, '0')}%`;
+				if (hasPointer) {
+					const xText = `X:${pad4(latestX)}`;
+					const yText = `Y:${pad4(latestY + scrollY)}`;
+					lastCoordText = `${xText} ${yText}`;
+					if (xy) xy.textContent = lastCoordText;
+					if (axisX) axisX.textContent = xText;
+					if (axisY) axisY.textContent = yText;
+					syncReadouts();
+				}
+			};
+
+			const canTrackPointer = () =>
+				window.matchMedia('(hover: hover) and (pointer: fine)').matches && !reduceMotion();
+
+			document.addEventListener(
+				'pointermove',
+				(e) => {
+					if (!canTrackPointer()) return;
+					hasPointer = true;
+					latestX = e.clientX;
+					latestY = e.clientY;
+					if (!moveRaf) moveRaf = window.requestAnimationFrame(updateCoord);
+				},
+				{ passive: true },
+			);
+
+			window.addEventListener(
+				'scroll',
+				() => {
+					if (!scrollRaf) scrollRaf = window.requestAnimationFrame(updateScroll);
+				},
+				{ passive: true },
+			);
+
+			const deactivate = () => {
+				const { spotlight, hud } = getEls();
+				if (spotlight) spotlight.classList.remove('is-active');
+				if (hud) hud.classList.remove('is-active');
+			};
+
+			document.addEventListener('pointerleave', deactivate);
+			window.addEventListener('blur', deactivate);
+			document.addEventListener('astro:page-load', () => {
+				syncReadouts();
+				updateScroll();
+			});
+
+			updateScroll();
+		}
 	})();
 </script>
 
@@ -372,7 +492,7 @@ import SearchModal from './SearchModal.astro';
 		border-radius: 2px;
 		background: var(--surface-subtle);
 		color: var(--blueprint-light);
-		cursor: pointer;
+		cursor: var(--cursor-pointer, pointer);
 		transition:
 			transform 120ms ease-out,
 			border-color 180ms var(--ease-schema),
