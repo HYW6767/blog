@@ -74,7 +74,7 @@ astro dev stop
         └── global.css       # 全局设计系统、暗/亮双主题变量与可复用样式类
 ```
 
-- `astro.config.mjs` 中的 `site` 当前为占位值 `https://example.com`，部署上线前需替换为正式域名。
+- `astro.config.mjs` 中的 `site` 为正式部署域名 `https://blog.hyw67.workers.dev`。
 - `astro.config.mjs` 已配置 `mdx()`、`sitemap()` 集成及本地字体 `Atkinson`（CSS 变量 `--font-atkinson`）。
 
 ## 内容创作与 Frontmatter 规范（Content & Schema）
