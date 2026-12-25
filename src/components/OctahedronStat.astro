@@ -17,23 +17,23 @@ const { coreValue, label, subValue } = Astro.props;
 	>
 		<svg viewBox="0 0 88 96" width="84" height="92" fill="none" overflow="visible" aria-hidden="true">
 			<!-- 底部宝蓝折边阴影 -->
-			<polygon points="44,89 8,60 44,94 80,60" fill="#1E3BFF" opacity="0.55" />
-			<!-- 纯黑实体外轮廓 -->
-			<polygon points="44,4 82,38 44,90 6,38" fill="#07080D" />
+			<polygon points="44,89 8,60 44,94 80,60" fill="var(--octa-fold-fill)" opacity="0.55" />
+			<!-- 实体外轮廓 -->
+			<polygon points="44,4 82,38 44,90 6,38" fill="var(--octa-fill)" />
 			<!-- 独立棱线层：仅线条应用 lineBoil 手绘抖动，底面与数字保持锐利 -->
 			<g class="octa-wireframe">
 				<!-- 背面透视虚线棱 -->
-				<line x1="44" y1="4" x2="44" y2="90" stroke="rgba(235, 240, 255, 0.24)" stroke-width="0.9" stroke-dasharray="3 3" />
-				<line x1="6" y1="38" x2="82" y2="38" stroke="rgba(235, 240, 255, 0.28)" stroke-width="0.9" />
-				<!-- 前景锐利白棱线（3D 正八面体透视） -->
-				<polygon points="44,4 82,38 44,90 6,38" stroke="#F4F6FC" stroke-width="1.5" stroke-linejoin="round" />
-				<polygon points="44,4 64,62 24,62" stroke="#F4F6FC" stroke-width="1.35" stroke-linejoin="round" />
-				<line x1="6" y1="38" x2="24" y2="62" stroke="#F4F6FC" stroke-width="1.2" />
-				<line x1="82" y1="38" x2="64" y2="62" stroke="#F4F6FC" stroke-width="1.2" />
-				<line x1="24" y1="62" x2="44" y2="90" stroke="#F4F6FC" stroke-width="1.1" opacity="0.72" />
-				<line x1="64" y1="62" x2="44" y2="90" stroke="#F4F6FC" stroke-width="1.1" opacity="0.72" />
+				<line x1="44" y1="4" x2="44" y2="90" stroke="var(--octa-back-stroke)" stroke-width="0.9" stroke-dasharray="3 3" />
+				<line x1="6" y1="38" x2="82" y2="38" stroke="var(--octa-back-stroke)" stroke-width="1" />
+				<!-- 前景锐利棱线（3D 正八面体透视） -->
+				<polygon points="44,4 82,38 44,90 6,38" stroke="var(--octa-stroke)" stroke-width="1.5" stroke-linejoin="round" />
+				<polygon points="44,4 64,62 24,62" stroke="var(--octa-stroke)" stroke-width="1.35" stroke-linejoin="round" />
+				<line x1="6" y1="38" x2="24" y2="62" stroke="var(--octa-stroke)" stroke-width="1.2" />
+				<line x1="82" y1="38" x2="64" y2="62" stroke="var(--octa-stroke)" stroke-width="1.2" />
+				<line x1="24" y1="62" x2="44" y2="90" stroke="var(--octa-stroke)" stroke-width="1.1" opacity="0.72" />
+				<line x1="64" y1="62" x2="44" y2="90" stroke="var(--octa-stroke)" stroke-width="1.1" opacity="0.72" />
 				<!-- 底部一抹宝蓝折边描线 -->
-				<polyline points="8,62 44,92 80,62" stroke="#4D68FF" stroke-width="1.4" opacity="0.85" />
+				<polyline points="8,62 44,92 80,62" stroke="var(--octa-fold-stroke)" stroke-width="1.4" opacity="0.85" />
 			</g>
 		</svg>
 		<span class="octa-core-val">{coreValue}</span>
@@ -122,11 +122,35 @@ const { coreValue, label, subValue } = Astro.props;
 
 <style>
 	.octa-stat {
+		--octa-fill: #07080d;
+		--octa-stroke: #f4f6fc;
+		--octa-back-stroke: rgba(235, 240, 255, 0.28);
+		--octa-fold-fill: #1e3bff;
+		--octa-fold-stroke: #4d68ff;
+		--octa-num: #b7c6ff;
+		--octa-num-shadow: 0 0 10px rgba(78, 108, 255, 0.78);
+		--octa-ticket-bg: #5b6ff2;
+		--octa-ticket-border: #f4f6fc;
+		--octa-ticket-inner-border: rgba(255, 255, 255, 0.55);
+		--octa-shadow: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55));
 		display: inline-flex;
 		align-items: center;
 		position: relative;
 		width: 100%;
 		max-width: 240px;
+	}
+	:global([data-theme='light']) .octa-stat {
+		--octa-fill: #fbf6eb;
+		--octa-stroke: #1d1916;
+		--octa-back-stroke: rgba(29, 25, 22, 0.26);
+		--octa-fold-fill: rgba(46, 66, 184, 0.28);
+		--octa-fold-stroke: #2e42b8;
+		--octa-num: #1e2d82;
+		--octa-num-shadow: none;
+		--octa-ticket-bg: #2e42b8;
+		--octa-ticket-border: #1d1916;
+		--octa-ticket-inner-border: rgba(255, 255, 255, 0.45);
+		--octa-shadow: drop-shadow(0 4px 10px rgba(29, 25, 22, 0.14));
 	}
 	.octa-die {
 		position: relative;
@@ -141,18 +165,18 @@ const { coreValue, label, subValue } = Astro.props;
 		border: none;
 		padding: 0;
 		cursor: pointer;
-		filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55));
+		filter: var(--octa-shadow);
 		transition: transform 160ms var(--ease-schema), filter 160ms var(--ease-schema);
 	}
 	.octa-die:hover {
 		transform: scale(1.05);
-		filter: drop-shadow(0 0 12px rgba(78, 108, 255, 0.62)) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55));
+		filter: drop-shadow(0 0 10px rgba(78, 108, 255, 0.45)) var(--octa-shadow);
 	}
 	.octa-die:active {
 		transform: scale(0.96);
 	}
 	.octa-die:focus-visible {
-		outline: 1.5px dashed #b7c6ff;
+		outline: 1.5px dashed var(--octa-num);
 		outline-offset: 2px;
 	}
 	.octa-die svg {
@@ -176,8 +200,8 @@ const { coreValue, label, subValue } = Astro.props;
 		font-size: 1.55rem;
 		font-weight: 800;
 		line-height: 1;
-		color: #b7c6ff;
-		text-shadow: 0 0 10px rgba(78, 108, 255, 0.78);
+		color: var(--octa-num);
+		text-shadow: var(--octa-num-shadow);
 		transform: translateY(-2px);
 	}
 	@keyframes octaRollShake {
@@ -210,13 +234,13 @@ const { coreValue, label, subValue } = Astro.props;
 	}
 	.octa-die.is-rolling .octa-core-val {
 		animation: octaDigitFlash 130ms steps(2) infinite;
-		color: #ffffff;
+		color: var(--octa-stroke);
 	}
 	.octa-ticket {
 		position: relative;
 		margin-left: -24px;
 		padding: 0.45rem 0.95rem 0.45rem 2.15rem;
-		background-color: #5b6ff2;
+		background-color: var(--octa-ticket-bg);
 		color: #eef1f7;
 		display: flex;
 		align-items: center;
@@ -232,12 +256,12 @@ const { coreValue, label, subValue } = Astro.props;
 			calc(100% - 7px) 100%,
 			0 100%
 		);
-		box-shadow: inset 0 0 0 2px #f4f6fc;
+		box-shadow: inset 0 0 0 2px var(--octa-ticket-border);
 		transition: box-shadow 180ms ease-out, filter 180ms ease-out;
 	}
 	.octa-ticket.is-pulsing {
 		box-shadow:
-			inset 0 0 0 2px #ffffff,
+			inset 0 0 0 2px var(--octa-ticket-border),
 			0 0 14px rgba(143, 166, 255, 0.85);
 		filter: brightness(1.14);
 	}
@@ -250,8 +274,8 @@ const { coreValue, label, subValue } = Astro.props;
 		width: 10px;
 		height: 10px;
 		border-radius: 50%;
-		background-color: var(--bg-deep);
-		border: 1.5px solid #f4f6fc;
+		background-color: var(--surface);
+		border: 1.5px solid var(--octa-ticket-border);
 	}
 	.octa-ticket::before {
 		top: -5px;
@@ -262,7 +286,7 @@ const { coreValue, label, subValue } = Astro.props;
 	.octa-ticket-border {
 		position: absolute;
 		inset: 2px;
-		border: 1px solid rgba(255, 255, 255, 0.55);
+		border: 1px solid var(--octa-ticket-inner-border);
 		pointer-events: none;
 	}
 	.octa-ticket-label {
