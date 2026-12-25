@@ -403,7 +403,7 @@ const initialWhisper = WHISPERS[0];
 				font-size: 0.82rem;
 				line-height: 1.48;
 				box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
-				clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
+				border-radius: 2px;
 				animation: avatarBubblePop 190ms var(--ease-schema) both;
 			}
 			.avatar-bubble[hidden] {
@@ -417,22 +417,34 @@ const initialWhisper = WHISPERS[0];
 				width: 10px;
 				height: 10px;
 				background: inherit;
-				border-right: 1px solid inherit;
-				border-bottom: 1px solid inherit;
+				border-right: 1px solid var(--border-strong);
+				border-bottom: 1px solid var(--border-strong);
 				transform: rotate(45deg);
 			}
 			.avatar-bubble[data-mood='annoyed'] {
 				border-color: var(--amber);
+			}
+			.avatar-bubble[data-mood='annoyed']::after {
+				border-right-color: var(--amber);
+				border-bottom-color: var(--amber);
 			}
 			.avatar-bubble[data-mood='warn'] {
 				border-color: var(--danger);
 				color: var(--ink-title);
 				box-shadow: 0 10px 24px rgba(0, 0, 0, 0.38), 0 0 14px var(--danger-soft);
 			}
+			.avatar-bubble[data-mood='warn']::after {
+				border-right-color: var(--danger);
+				border-bottom-color: var(--danger);
+			}
 			.avatar-bubble[data-mood='gift'] {
 				border-color: var(--gold);
 				background: color-mix(in srgb, var(--gold-soft) 45%, var(--surface));
 				box-shadow: 0 10px 24px rgba(0, 0, 0, 0.38), 0 0 16px var(--gold-soft);
+			}
+			.avatar-bubble[data-mood='gift']::after {
+				border-right-color: var(--gold);
+				border-bottom-color: var(--gold);
 			}
 			.avatar-bubble-owned {
 				display: block;
@@ -442,6 +454,9 @@ const initialWhisper = WHISPERS[0];
 				letter-spacing: 0.08em;
 				color: var(--gold);
 				opacity: 0.78;
+			}
+			.avatar-bubble-owned[hidden] {
+				display: none !important;
 			}
 			.ident-badge--fragment {
 				border-color: var(--gold);

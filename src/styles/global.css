@@ -240,6 +240,10 @@ html[data-theme='crimson'] body::after {
 	box-sizing: border-box;
 }
 
+[hidden] {
+	display: none !important;
+}
+
 body {
 	font-family: var(--font-sans);
 	margin: 0;
