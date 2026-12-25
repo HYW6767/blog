@@ -13,6 +13,7 @@ import SchemaWordmark from '../components/SchemaWordmark.astro';
 import { SITE_AUTHOR, SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 import { FRIENDS } from '../data/friends';
 import { PROJECTS } from '../data/projects';
+import { WHISPERS } from '../data/whispers';
 import { getNodeLabel, inferNodeKind } from '../utils/nodeKind';
 
 const formatPackDate = (date: Date) => {
@@ -76,6 +77,8 @@ const packPool: PackPoolItem[] = [
 	},
 ];
 const packPoolJson = JSON.stringify(packPool).replace(/</g, '\\u003c');
+const whispersJson = JSON.stringify(WHISPERS).replace(/</g, '\\u003c');
+const initialWhisper = WHISPERS[0];
 ---
 
 <!doctype html>
@@ -252,6 +255,19 @@ const packPoolJson = JSON.stringify(packPool).replace(/</g, '\\u003c');
 				transform: rotate(45deg);
 				box-shadow: 0 0 8px rgba(30, 59, 255, 0.55);
 			}
+			:global([data-theme='crimson']) .bento-head-dot {
+				width: 6px;
+				height: 11px;
+				transform: none;
+				box-shadow: 0 0 8px rgba(255, 30, 50, 0.75);
+				animation: termCursorBlink 1.05s steps(1) infinite;
+			}
+			:global([data-theme='crimson']) .bento-head-left::before {
+				content: '>_';
+				color: var(--accent-bright);
+				font-weight: 700;
+				margin-right: 0.1rem;
+			}
 			.bento-head-link {
 				color: var(--ink-muted);
 				text-decoration: none;
@@ -293,6 +309,7 @@ const packPoolJson = JSON.stringify(packPool).replace(/</g, '\\u003c');
 				margin-bottom: 0.9rem;
 			}
 			.ident-profile {
+				position: relative;
 				display: flex;
 				align-items: center;
 				gap: 0.95rem;
@@ -308,6 +325,142 @@ const packPoolJson = JSON.stringify(packPool).replace(/</g, '\\u003c');
 				background: var(--bg-deep);
 				box-shadow: 0 0 0 1px var(--inner-frame), 0 0 14px rgba(30, 59, 255, 0.25);
 				overflow: hidden;
+				cursor: var(--cursor-pointer, pointer);
+				transition:
+					transform 150ms var(--ease-schema),
+					border-color 180ms var(--ease-schema),
+					box-shadow 180ms var(--ease-schema);
+			}
+			.avatar-ring:hover,
+			.avatar-ring:focus-visible {
+				border-color: var(--amber);
+				outline: none;
+			}
+			@keyframes avatarPatBounce {
+				0% {
+					transform: scale(1);
+				}
+				40% {
+					transform: scale(0.92);
+				}
+				100% {
+					transform: scale(1);
+				}
+			}
+			@keyframes avatarWarnShake {
+				0%, 100% {
+					transform: translateX(0);
+				}
+				25% {
+					transform: translateX(-3px) rotate(-3deg);
+				}
+				50% {
+					transform: translateX(3px) rotate(3deg);
+				}
+				75% {
+					transform: translateX(-2px) rotate(-1.5deg);
+				}
+			}
+			@keyframes avatarGoldPulse {
+				0% {
+					box-shadow: 0 0 0 1px var(--gold), 0 0 0 0 rgba(217, 164, 65, 0.72);
+				}
+				100% {
+					box-shadow: 0 0 0 1px var(--gold), 0 0 28px 8px rgba(217, 164, 65, 0);
+				}
+			}
+			.avatar-ring.is-patting {
+				animation: avatarPatBounce 220ms var(--ease-schema);
+			}
+			.avatar-ring.is-warning {
+				border-color: var(--danger);
+				animation: avatarWarnShake 260ms steps(2);
+			}
+			.avatar-ring.is-gift {
+				border-color: var(--gold);
+				animation: avatarGoldPulse 680ms var(--ease-schema);
+			}
+			@keyframes avatarBubblePop {
+				0% {
+					opacity: 0;
+					transform: translateY(6px) scale(0.95);
+				}
+				100% {
+					opacity: 1;
+					transform: translateY(0) scale(1);
+				}
+			}
+			.avatar-bubble {
+				position: absolute;
+				left: 0;
+				bottom: calc(100% + 10px);
+				z-index: 15;
+				max-width: min(300px, 78vw);
+				padding: 0.5rem 0.78rem;
+				border: 1px solid var(--border-strong);
+				background: color-mix(in srgb, var(--surface) 96%, var(--bg-deep));
+				color: var(--ink-title);
+				font-size: 0.82rem;
+				line-height: 1.48;
+				box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+				clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
+				animation: avatarBubblePop 190ms var(--ease-schema) both;
+			}
+			.avatar-bubble[hidden] {
+				display: none !important;
+			}
+			.avatar-bubble::after {
+				content: '';
+				position: absolute;
+				left: 24px;
+				bottom: -6px;
+				width: 10px;
+				height: 10px;
+				background: inherit;
+				border-right: 1px solid inherit;
+				border-bottom: 1px solid inherit;
+				transform: rotate(45deg);
+			}
+			.avatar-bubble[data-mood='annoyed'] {
+				border-color: var(--amber);
+			}
+			.avatar-bubble[data-mood='warn'] {
+				border-color: var(--danger);
+				color: var(--ink-title);
+				box-shadow: 0 10px 24px rgba(0, 0, 0, 0.38), 0 0 14px var(--danger-soft);
+			}
+			.avatar-bubble[data-mood='gift'] {
+				border-color: var(--gold);
+				background: color-mix(in srgb, var(--gold-soft) 45%, var(--surface));
+				box-shadow: 0 10px 24px rgba(0, 0, 0, 0.38), 0 0 16px var(--gold-soft);
+			}
+			.avatar-bubble-owned {
+				display: block;
+				margin-top: 0.25rem;
+				font-family: var(--font-mono);
+				font-size: 0.64rem;
+				letter-spacing: 0.08em;
+				color: var(--gold);
+				opacity: 0.78;
+			}
+			.ident-badge--fragment {
+				border-color: var(--gold);
+				background: var(--gold-soft);
+				color: var(--gold);
+				font-weight: 700;
+			}
+			.ident-badge--fragment[hidden] {
+				display: none !important;
+			}
+			@media (prefers-reduced-motion: reduce) {
+				.avatar-ring,
+				.avatar-bubble {
+					animation: none !important;
+					transition: none !important;
+				}
+			}
+			:global([data-theme='crimson']) .avatar-ring {
+				box-shadow: 0 0 0 1px var(--inner-frame), 0 0 14px rgba(200, 50, 43, 0.34);
 			}
 			.avatar-img {
 				width: 100%;
@@ -336,7 +489,88 @@ const packPoolJson = JSON.stringify(packPool).replace(/</g, '\\u003c');
 				display: flex;
 				flex-wrap: wrap;
 				gap: 0.45rem;
-				margin-bottom: 1.25rem;
+				margin-bottom: 0.9rem;
+			}
+			.ident-whisper {
+				width: 100%;
+				text-align: left;
+				cursor: var(--cursor-pointer, pointer);
+				background: color-mix(in srgb, var(--bg-deep) 65%, var(--surface));
+				border: 1px solid var(--border);
+				border-left: 2.5px solid var(--accent-bright);
+				padding: 0.72rem 0.9rem;
+				margin: 0.1rem 0 1.1rem;
+				flex: 1;
+				display: flex;
+				flex-direction: column;
+				justify-content: center;
+				gap: 0.38rem;
+				clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+				transition:
+					border-color 180ms var(--ease-schema),
+					background-color 180ms var(--ease-schema),
+					box-shadow 180ms var(--ease-schema);
+			}
+			.ident-whisper:hover,
+			.ident-whisper:focus-visible {
+				border-color: var(--border-strong);
+				background: color-mix(in srgb, var(--accent-soft) 52%, var(--surface));
+				outline: none;
+			}
+			.ident-whisper[data-pool='hint'] {
+				border-left-color: var(--amber);
+			}
+			.ident-whisper[data-pool='crimson'] {
+				border-left-color: #7ce8ff;
+			}
+			.whisper-head {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 0.5rem;
+				font-family: var(--font-mono);
+				font-size: 0.64rem;
+				letter-spacing: 0.12em;
+			}
+			.whisper-tag {
+				color: var(--blueprint-light);
+			}
+			.ident-whisper[data-pool='hint'] .whisper-tag {
+				color: var(--amber);
+			}
+			.ident-whisper[data-pool='crimson'] .whisper-tag {
+				color: #7ce8ff;
+			}
+			.whisper-next {
+				display: inline-flex;
+				align-items: center;
+				gap: 0.25rem;
+				color: var(--ink-muted);
+				white-space: nowrap;
+				transition: color 160ms var(--ease-schema);
+			}
+			.ident-whisper:hover .whisper-next,
+			.ident-whisper:focus-visible .whisper-next {
+				color: var(--ink-title);
+			}
+			.whisper-refresh-icon {
+				display: inline-block;
+				transition: transform 260ms var(--ease-schema);
+			}
+			.ident-whisper:hover .whisper-refresh-icon,
+			.ident-whisper:focus-visible .whisper-refresh-icon {
+				transform: rotate(180deg);
+			}
+			.whisper-text {
+				font-size: 0.86rem;
+				line-height: 1.62;
+				color: var(--ink-body);
+				min-height: calc(1.62em * 2);
+				margin: 0;
+			}
+			.ident-whisper[data-pool='crimson'] .whisper-text {
+				font-family: var(--font-mono);
+				font-size: 0.8rem;
 			}
 			.ident-badge {
 				padding: 0.14rem 0.55rem;
@@ -901,16 +1135,47 @@ const packPoolJson = JSON.stringify(packPool).replace(/</g, '\\u003c');
 								<SchemaWordmark variant="hero" />
 							</div>
 							<div class="ident-profile">
-								<div class="avatar-ring">
-									<Image src={avatarImg} alt={`${SITE_AUTHOR} 的头像`} width={128} height={128} class="avatar-img" />
+								<div class="avatar-bubble" id="ident-avatar-bubble" role="status" aria-live="polite" hidden>
+									<span id="ident-avatar-bubble-text"></span>
+									<span class="avatar-bubble-owned" id="ident-avatar-bubble-owned" hidden>[已持有：金线]</span>
 								</div>
+								<button
+									type="button"
+									class="avatar-ring"
+									id="ident-avatar-btn"
+									aria-label="摸摸作者的头"
+								>
+									<Image src={avatarImg} alt={`${SITE_AUTHOR} 的头像`} width={128} height={128} class="avatar-img" />
+								</button>
 								<p class="ident-desc">{SITE_DESCRIPTION}。以蓝图节点与档案卡包的形式，记录写作、学习与构筑过程。</p>
 							</div>
 							<div class="ident-badges">
 								<span class="ident-badge">{SITE_AUTHOR}</span>
 								<span class="ident-badge">Astro 7.5 Static</span>
 								<span class="ident-badge">Schemacraft</span>
+								<span
+									class="ident-badge ident-badge--fragment"
+									id="badge-golden-thread"
+									hidden
+									title="已收集彩蛋碎片：金线"
+								>✦ 金线</span>
 							</div>
+							<button
+								type="button"
+								class="ident-whisper"
+								id="ident-whisper-box"
+								data-pool={initialWhisper.pool}
+								aria-label="点击切换档案低语"
+							>
+								<span class="whisper-head">
+									<span class="whisper-tag" id="whisper-tag">{initialWhisper.tag}</span>
+									<span class="whisper-next">
+										<span class="whisper-refresh-icon" aria-hidden="true">↻</span>
+										<span>换一条</span>
+									</span>
+								</span>
+								<p class="whisper-text" id="whisper-text">{initialWhisper.text}</p>
+							</button>
 						</div>
 						<div class="ident-actions">
 							<a class="btn btn-primary" href="/blog">进入档案 →</a>
@@ -1133,6 +1398,7 @@ const packPoolJson = JSON.stringify(packPool).replace(/</g, '\\u003c');
 		</main>
 
 		<script type="application/json" id="schema-pack-pool" set:html={packPoolJson} />
+		<script type="application/json" id="schema-whispers-data" set:html={whispersJson} />
 
 		<script is:inline>
 			(() => {
@@ -1159,8 +1425,9 @@ const packPoolJson = JSON.stringify(packPool).replace(/</g, '\\u003c');
 				const syncThemeLabel = () => {
 					const label = document.getElementById('control-theme-label');
 					if (!label) return;
+					const theme = document.documentElement.dataset.theme;
 					label.textContent =
-						document.documentElement.dataset.theme === 'light' ? '白昼蓝图' : '暗域蓝图';
+						theme === 'crimson' ? '深红终端' : theme === 'light' ? '白昼蓝图' : '暗域蓝图';
 				};
 
 				const readPool = () => {
@@ -1290,9 +1557,220 @@ const packPoolJson = JSON.stringify(packPool).replace(/</g, '\\u003c');
 					applyDraftUi(items, state, true);
 				};
 
+				const readWhispers = () => {
+					const el = document.getElementById('schema-whispers-data');
+					if (!el) return [];
+					try {
+						const parsed = JSON.parse(el.textContent || '[]');
+						return Array.isArray(parsed) ? parsed : [];
+					} catch (_) {
+						return [];
+					}
+				};
+
+				const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+				const WHISPER_NOISE = '░▒▓//01<>+#_';
+				let whisperDeck = [];
+				let whisperLastId = '';
+				let whisperPoolKey = '';
+				let whisperDecodeTimer = 0;
+
+				const getWhisperPoolKey = () =>
+					document.documentElement.dataset.theme === 'crimson' ? 'crimson' : 'standard';
+
+				const syncFragmentBadges = () => {
+					const badge = document.getElementById('badge-golden-thread');
+					if (!badge) return;
+					const hasGold = Boolean(
+						window.__schemaFragments && window.__schemaFragments.has('golden-thread'),
+					);
+					badge.hidden = !hasGold;
+				};
+
+				const refillWhisperDeck = (poolItems, forceCrimsonFirst) => {
+					const deck = shuffle(poolItems);
+					if (deck.length > 1 && deck[0].id === whisperLastId) {
+						const swapIdx = 1 + Math.floor(Math.random() * (deck.length - 1));
+						const tmp = deck[0];
+						deck[0] = deck[swapIdx];
+						deck[swapIdx] = tmp;
+					}
+					if (forceCrimsonFirst) {
+						const crmIdx = deck.findIndex((item) => item.pool === 'crimson');
+						if (crmIdx > 0) {
+							const tmp = deck[0];
+							deck[0] = deck[crmIdx];
+							deck[crmIdx] = tmp;
+						}
+					} else {
+						const hasGold = Boolean(
+							window.__schemaFragments && window.__schemaFragments.has('golden-thread'),
+						);
+						if (!hasGold) {
+							const hintIdx = deck.findIndex((item) => item.id === 'hint-pat-head');
+							if (hintIdx > 2) {
+								const targetIdx = Math.floor(Math.random() * 3);
+								const tmp = deck[targetIdx];
+								deck[targetIdx] = deck[hintIdx];
+								deck[hintIdx] = tmp;
+							}
+						}
+					}
+					return deck;
+				};
+
+				const drawNextWhisper = (preferCrimsonFirst) => {
+					const all = readWhispers();
+					if (all.length === 0) return null;
+					const key = getWhisperPoolKey();
+					const eligible =
+						key === 'crimson'
+							? all.filter((item) => item.pool === 'crimson' || item.pool === 'general')
+							: all.filter((item) => item.pool === 'general' || item.pool === 'hint');
+					if (eligible.length === 0) return null;
+
+					if (key !== whisperPoolKey || whisperDeck.length === 0) {
+						whisperPoolKey = key;
+						whisperDeck = refillWhisperDeck(eligible, key === 'crimson' && Boolean(preferCrimsonFirst));
+					}
+					const next = whisperDeck.shift();
+					if (!next) return null;
+					whisperLastId = next.id;
+					return next;
+				};
+
+				const makeScrambleText = (text) => {
+					const chars = Array.from(text);
+					return chars
+						.map((ch, idx) => {
+							if (ch === ' ' || ch === '\n' || ch === '—' || ch === '。' || ch === '，') return ch;
+							if ((idx + Math.floor(Math.random() * 3)) % 3 === 0) {
+								return WHISPER_NOISE[Math.floor(Math.random() * WHISPER_NOISE.length)];
+							}
+							return ch;
+						})
+						.join('');
+				};
+
+				const renderWhisper = (item, animate) => {
+					const box = document.getElementById('ident-whisper-box');
+					const tagEl = document.getElementById('whisper-tag');
+					const textEl = document.getElementById('whisper-text');
+					if (!box || !tagEl || !textEl || !item) return;
+
+					if (whisperDecodeTimer) {
+						window.clearInterval(whisperDecodeTimer);
+						whisperDecodeTimer = 0;
+					}
+
+					box.setAttribute('data-pool', item.pool);
+					tagEl.textContent = item.tag;
+
+					if (!animate || reduceMotion()) {
+						textEl.textContent = item.text;
+						return;
+					}
+
+					let frame = 0;
+					textEl.textContent = makeScrambleText(item.text);
+					whisperDecodeTimer = window.setInterval(() => {
+						frame += 1;
+						if (frame >= 3) {
+							window.clearInterval(whisperDecodeTimer);
+							whisperDecodeTimer = 0;
+							textEl.textContent = item.text;
+						} else {
+							textEl.textContent = makeScrambleText(item.text);
+						}
+					}, 35);
+				};
+
+				let avatarStreak = 0;
+				let avatarResetTimer = 0;
+
+				const handleAvatarPat = (btn) => {
+					const bubble = document.getElementById('ident-avatar-bubble');
+					const textEl = document.getElementById('ident-avatar-bubble-text');
+					const ownedEl = document.getElementById('ident-avatar-bubble-owned');
+					if (!bubble || !textEl || !ownedEl) return;
+
+					if (avatarResetTimer) {
+						window.clearTimeout(avatarResetTimer);
+						avatarResetTimer = 0;
+					}
+
+					avatarStreak = avatarStreak < 7 ? avatarStreak + 1 : 7;
+
+					let mood = 'calm';
+					let line = '干嘛……';
+					let animClass = 'is-patting';
+					let hideDelay = 3400;
+					let showOwned = false;
+
+					if (avatarStreak <= 2) {
+						mood = 'calm';
+						line = '干嘛……';
+					} else if (avatarStreak === 3) {
+						mood = 'calm';
+						line = '有事快说……';
+					} else if (avatarStreak <= 5) {
+						mood = 'annoyed';
+						line = '你到底想干啥';
+					} else if (avatarStreak === 6) {
+						mood = 'warn';
+						line = '我警告你，别再烦我，不然我就……';
+						animClass = 'is-warning';
+					} else {
+						mood = 'gift';
+						line = '唔，真拿你没办法，这个给你，别再烦我了';
+						animClass = 'is-gift';
+						hideDelay = 4500;
+
+						const alreadyOwned = Boolean(
+							window.__schemaFragments && window.__schemaFragments.has('golden-thread'),
+						);
+						if (!alreadyOwned && window.__schemaFragments) {
+							window.__schemaFragments.grant('golden-thread', {
+								name: '金线',
+								desc: '散发微弱金光的丝线残片，似乎能用来缝合某种深红衣装。',
+							});
+						} else if (alreadyOwned) {
+							showOwned = true;
+						}
+					}
+
+					btn.classList.remove('is-patting', 'is-warning', 'is-gift');
+					if (!reduceMotion()) {
+						void btn.offsetWidth;
+						btn.classList.add(animClass);
+					}
+
+					bubble.setAttribute('data-mood', mood);
+					textEl.textContent = line;
+					ownedEl.hidden = !showOwned;
+					bubble.hidden = false;
+					bubble.style.animation = 'none';
+					void bubble.offsetWidth;
+					bubble.style.animation = '';
+
+					avatarResetTimer = window.setTimeout(() => {
+						avatarStreak = 0;
+						bubble.hidden = true;
+						btn.classList.remove('is-patting', 'is-warning', 'is-gift');
+						avatarResetTimer = 0;
+					}, hideDelay);
+				};
+
 				const bindBentoControls = () => {
 					syncThemeLabel();
+					syncFragmentBadges();
 					restoreDraft();
+
+					const whisperBox = document.getElementById('ident-whisper-box');
+					if (whisperBox) {
+						const initial = drawNextWhisper(getWhisperPoolKey() === 'crimson');
+						renderWhisper(initial, false);
+					}
 
 					const themeBtn = document.getElementById('control-theme-toggle');
 					if (themeBtn && themeBtn.dataset.bound !== '1') {
@@ -1311,8 +1789,27 @@ const packPoolJson = JSON.stringify(packPool).replace(/</g, '\\u003c');
 				if (!window.__schemaBentoBound) {
 					window.__schemaBentoBound = true;
 					document.addEventListener('astro:page-load', bindBentoControls);
+					window.addEventListener('schema:fragment-change', syncFragmentBadges);
+					window.addEventListener('schema:theme-changed', () => {
+						syncThemeLabel();
+						if (document.getElementById('ident-whisper-box')) {
+							whisperDeck = [];
+							const next = drawNextWhisper(getWhisperPoolKey() === 'crimson');
+							renderWhisper(next, true);
+						}
+					});
 					document.addEventListener('click', (e) => {
 						if (!(e.target instanceof Element)) return;
+						const avatarBtn = e.target.closest('#ident-avatar-btn');
+						if (avatarBtn instanceof HTMLElement) {
+							handleAvatarPat(avatarBtn);
+							return;
+						}
+						if (e.target.closest('#ident-whisper-box')) {
+							const next = drawNextWhisper(false);
+							renderWhisper(next, true);
+							return;
+						}
 						if (e.target.closest('#theme-toggle')) {
 							window.setTimeout(syncThemeLabel, 60);
 						}

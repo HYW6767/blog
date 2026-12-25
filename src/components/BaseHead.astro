@@ -39,7 +39,14 @@ const { title, description, image = FallbackImage } = Astro.props;
 <script is:inline>
 	(() => {
 		const saved = localStorage.getItem('theme');
-		const theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
+		const unlocked = localStorage.getItem('schema_crimson_unlocked') === '1';
+		const theme =
+			saved === 'light' || saved === 'dark' || (saved === 'crimson' && unlocked)
+				? saved
+				: 'dark';
+		if (saved === 'crimson' && !unlocked) {
+			localStorage.setItem('theme', 'dark');
+		}
 		document.documentElement.dataset.theme = theme;
 	})();
 </script>

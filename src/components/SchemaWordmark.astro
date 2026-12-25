@@ -185,6 +185,22 @@ const textShadowId = `schema-wm-shadow-${variant}`;
 	:global([data-theme='light']) .wm-log-group {
 		filter: none;
 	}
+	:global([data-theme='crimson']) .schema-wm {
+		color: #e05a6b;
+		--wm-fill-top: #260307;
+		--wm-fill-mid: #7a0714;
+		--wm-fill-bot: #d40d22;
+		--wm-stroke: #f6eef0;
+		--wm-kicker-line: #ff2e43;
+		--wm-log-fill: #240207;
+		--wm-log-stroke: #ff6680;
+	}
+	:global([data-theme='crimson']) .wm-main-text {
+		filter: drop-shadow(0 2px 3px rgba(217, 11, 28, 0.42));
+	}
+	:global([data-theme='crimson']) .wm-log-group {
+		filter: drop-shadow(0 0 5px rgba(255, 30, 58, 0.72));
+	}
 	.schema-wm--hero {
 		display: block;
 		width: 100%;

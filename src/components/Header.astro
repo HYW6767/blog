@@ -100,8 +100,8 @@ import SearchModal from './SearchModal.astro';
 				id="theme-toggle"
 				type="button"
 				class="theme-toggle"
-				aria-label="切换暗域蓝图 / 白昼蓝图主题"
-				title="切换暗域蓝图 / 白昼蓝图主题"
+				aria-label="切换主题（暗域蓝图 / 白昼蓝图 / 深红终端）"
+				title="切换主题（暗域蓝图 / 白昼蓝图 / 深红终端）"
 			>
 				<svg class="icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 					<circle cx="12" cy="12" r="4"></circle>
@@ -110,9 +110,30 @@ import SearchModal from './SearchModal.astro';
 				<svg class="icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 					<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
 				</svg>
+				<svg class="icon-terminal" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+					<polygon points="12,2 22,12 12,22 2,12"></polygon>
+					<polyline points="8.5,9.5 11,12 8.5,14.5"></polyline>
+					<line x1="12.5" y1="14.5" x2="15.5" y2="14.5"></line>
+				</svg>
 			</button>
 		</div>
 	</nav>
+	<div class="crimson-term-bar" aria-hidden="true">
+		<div class="crimson-term-inner">
+			<span class="term-left">
+				<span class="term-prompt">&gt;_</span>
+				<span>TTY.00 // LE_ROUGE · BOSS_NODE</span>
+				<span class="term-block" aria-hidden="true">▋</span>
+			</span>
+			<span class="term-right">
+				<span class="term-hazard">◆ OBSTACLE: RED_RAIN</span>
+				<span class="term-sep">/</span>
+				<span class="term-signal">SIGNAL: OVERRIDE</span>
+				<span class="term-sep">/</span>
+				<span id="crimson-term-clock" class="term-clock">--:--:--</span>
+			</span>
+		</div>
+	</div>
 </header>
 
 <SearchModal />
@@ -131,15 +152,165 @@ import SearchModal from './SearchModal.astro';
 	<span class="blueprint-coord-sep">//</span>
 	<span id="blueprint-coord-pct">00%</span>
 </div>
+<div
+	id="schema-fragment-toast"
+	class="fragment-toast"
+	role="status"
+	aria-live="polite"
+	hidden
+	transition:persist="schema-fragment-toast"
+>
+	<span class="fragment-toast-emblem" aria-hidden="true">
+		<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8">
+			<path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2Z" />
+		</svg>
+	</span>
+	<div class="fragment-toast-body">
+		<span class="fragment-toast-kicker">FRAGMENT ACQUIRED // 获得彩蛋碎片</span>
+		<span class="fragment-toast-name" id="fragment-toast-name">金线</span>
+		<span class="fragment-toast-desc" id="fragment-toast-desc"></span>
+	</div>
+</div>
 
 <script is:inline>
 	(() => {
 		const root = document.documentElement;
 		const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+		const PREVIEW_UNLOCK_CRIMSON = false;
+		const isCrimsonUnlocked = () =>
+			PREVIEW_UNLOCK_CRIMSON || localStorage.getItem('schema_crimson_unlocked') === '1';
+
+		const FRAGMENTS_KEY = 'schema_fragments_v1';
+		let fragmentToastTimer = 0;
+		let fragmentToastHideTimer = 0;
+
+		const readFragmentsStore = () => {
+			try {
+				const raw = localStorage.getItem(FRAGMENTS_KEY);
+				if (!raw) return { collected: [], updatedAt: 0 };
+				const parsed = JSON.parse(raw);
+				if (parsed && Array.isArray(parsed.collected)) {
+					return {
+						collected: parsed.collected.filter((item) => typeof item === 'string'),
+						updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : 0,
+					};
+				}
+			} catch (_) {}
+			return { collected: [], updatedAt: 0 };
+		};
+
+		const writeFragmentsStore = (store) => {
+			try {
+				localStorage.setItem(FRAGMENTS_KEY, JSON.stringify(store));
+			} catch (_) {}
+		};
+
+		const hideFragmentToast = () => {
+			const toast = document.getElementById('schema-fragment-toast');
+			if (!toast || toast.hidden) return;
+			if (fragmentToastTimer) {
+				window.clearTimeout(fragmentToastTimer);
+				fragmentToastTimer = 0;
+			}
+			toast.classList.add('is-hiding');
+			if (fragmentToastHideTimer) window.clearTimeout(fragmentToastHideTimer);
+			fragmentToastHideTimer = window.setTimeout(() => {
+				toast.hidden = true;
+				toast.classList.remove('is-hiding');
+				fragmentToastHideTimer = 0;
+			}, 260);
+		};
+
+		const showFragmentToast = (meta) => {
+			const toast = document.getElementById('schema-fragment-toast');
+			const nameEl = document.getElementById('fragment-toast-name');
+			const descEl = document.getElementById('fragment-toast-desc');
+			if (!toast || !nameEl || !descEl) return;
+
+			if (fragmentToastTimer) {
+				window.clearTimeout(fragmentToastTimer);
+				fragmentToastTimer = 0;
+			}
+			if (fragmentToastHideTimer) {
+				window.clearTimeout(fragmentToastHideTimer);
+				fragmentToastHideTimer = 0;
+			}
+
+			nameEl.textContent = meta && meta.name ? meta.name : '未知碎片';
+			descEl.textContent = meta && meta.desc ? meta.desc : '';
+			toast.classList.remove('is-hiding');
+			toast.hidden = false;
+
+			fragmentToastTimer = window.setTimeout(hideFragmentToast, 3600);
+		};
+
+		if (!window.__schemaFragments) {
+			window.__schemaFragments = {
+				list() {
+					return readFragmentsStore().collected.slice();
+				},
+				has(id) {
+					return readFragmentsStore().collected.includes(id);
+				},
+				grant(id, meta = {}) {
+					const store = readFragmentsStore();
+					if (store.collected.includes(id)) {
+						return false;
+					}
+					store.collected.push(id);
+					store.updatedAt = Date.now();
+					writeFragmentsStore(store);
+					const collected = store.collected.slice();
+					window.dispatchEvent(
+						new CustomEvent('schema:fragment-change', {
+							detail: { id, meta, newlyAdded: true, collected },
+						}),
+					);
+					showFragmentToast(meta);
+					return true;
+				},
+			};
+		}
+
 		const applySavedTheme = () => {
 			const saved = localStorage.getItem('theme');
-			root.dataset.theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
+			const unlocked = isCrimsonUnlocked();
+			if (saved === 'crimson' && !unlocked) {
+				localStorage.setItem('theme', 'dark');
+				root.dataset.theme = 'dark';
+				return;
+			}
+			root.dataset.theme =
+				saved === 'light' || saved === 'dark' || (saved === 'crimson' && unlocked)
+					? saved
+					: 'dark';
+		};
+		applySavedTheme();
+
+		const syncTermClock = () => {
+			const clockEl = document.getElementById('crimson-term-clock');
+			const isCrimson = root.dataset.theme === 'crimson';
+			if (!isCrimson) {
+				if (window.__schemaTermClockTimer) {
+					window.clearInterval(window.__schemaTermClockTimer);
+					window.__schemaTermClockTimer = 0;
+				}
+				return;
+			}
+			const tick = () => {
+				const el = document.getElementById('crimson-term-clock');
+				if (!el) return;
+				const now = new Date();
+				const hh = String(now.getHours()).padStart(2, '0');
+				const mm = String(now.getMinutes()).padStart(2, '0');
+				const ss = String(now.getSeconds()).padStart(2, '0');
+				el.textContent = `${hh}:${mm}:${ss}`;
+			};
+			if (clockEl) tick();
+			if (!window.__schemaTermClockTimer) {
+				window.__schemaTermClockTimer = window.setInterval(tick, 1000);
+			}
 		};
 
 		const syncActiveNav = () => {
@@ -164,15 +335,31 @@ import SearchModal from './SearchModal.astro';
 		if (!window.__schemaHeaderBound) {
 			window.__schemaHeaderBound = true;
 
+			// 点击全局碎片横幅可立即关闭
+			document.addEventListener('click', (e) => {
+				if (e.target instanceof Element && e.target.closest('#schema-fragment-toast')) {
+					hideFragmentToast();
+				}
+			});
+
 			// 主题切换（支持 ViewTransition 时从按钮中心触发短促圆形切场）
 			document.addEventListener('click', (e) => {
 				const btn = e.target instanceof Element ? e.target.closest('#theme-toggle') : null;
 				if (!btn) return;
-				const current = root.dataset.theme === 'light' ? 'light' : 'dark';
-				const next = current === 'dark' ? 'light' : 'dark';
+				const raw = root.dataset.theme;
+				const current = raw === 'light' || raw === 'crimson' ? raw : 'dark';
+				const next =
+					current === 'dark'
+						? 'light'
+						: current === 'light'
+							? isCrimsonUnlocked()
+								? 'crimson'
+								: 'dark'
+							: 'dark';
 				const applyTheme = () => {
 					root.dataset.theme = next;
 					localStorage.setItem('theme', next);
+					window.dispatchEvent(new CustomEvent('schema:theme-changed', { detail: { theme: next } }));
 				};
 
 				if (document.startViewTransition && !reduceMotion()) {
@@ -240,12 +427,16 @@ import SearchModal from './SearchModal.astro';
 			document.addEventListener('astro:after-swap', () => {
 				applySavedTheme();
 				syncActiveNav();
+				syncTermClock();
 			});
 			document.addEventListener('astro:page-load', () => {
 				applySavedTheme();
 				syncActiveNav();
+				syncTermClock();
 				setNavLoading(false);
 			});
+			window.addEventListener('schema:theme-changed', syncTermClock);
+			syncTermClock();
 		}
 
 		syncActiveNav();
@@ -388,6 +579,9 @@ import SearchModal from './SearchModal.astro';
 		background: linear-gradient(90deg, transparent, #8fa6ff, #ffffff, transparent);
 		animation: accentSweep 420ms cubic-bezier(0.16, 1, 0.3, 1) infinite;
 	}
+	:global([data-theme='crimson']) header.is-nav-loading .accent-bar::after {
+		background: linear-gradient(90deg, transparent, #e23d36, #f0e6d8, transparent);
+	}
 	nav {
 		width: 1120px;
 		max-width: calc(100% - 2rem);
@@ -474,6 +668,11 @@ import SearchModal from './SearchModal.astro';
 		background: rgba(30, 59, 255, 0.1);
 		border-color: rgba(30, 59, 255, 0.34);
 	}
+	:global([data-theme='crimson']) .internal-links :global(a.active) {
+		color: #ffd6db;
+		background: rgba(217, 11, 28, 0.26);
+		border-color: rgba(255, 68, 88, 0.62);
+	}
 	.nav-idx {
 		font-family: var(--font-mono);
 		font-size: 0.7rem;
@@ -507,17 +706,20 @@ import SearchModal from './SearchModal.astro';
 	.theme-toggle:active {
 		transform: translateY(1px) scale(0.96);
 	}
-	:global(html[data-theme='light']) .icon-sun {
+	.icon-sun,
+	.icon-moon,
+	.icon-terminal {
 		display: none;
+	}
+	:global(html[data-theme='dark']) .icon-sun,
+	:global(html:not([data-theme])) .icon-sun {
+		display: block;
 	}
 	:global(html[data-theme='light']) .icon-moon {
 		display: block;
 	}
-	:global(html:not([data-theme='light'])) .icon-sun {
+	:global(html[data-theme='crimson']) .icon-terminal {
 		display: block;
-	}
-	:global(html:not([data-theme='light'])) .icon-moon {
-		display: none;
 	}
 	.brand-avatar {
 		position: relative;
@@ -552,9 +754,72 @@ import SearchModal from './SearchModal.astro';
 		animation: lineBoil 390ms steps(1) infinite;
 		filter: drop-shadow(0 0 6px rgba(94, 120, 242, 0.55));
 	}
+	:global([data-theme='crimson']) .brand:hover .brand-avatar-frame {
+		filter: drop-shadow(0 0 6px rgba(200, 50, 43, 0.6));
+	}
 	@media (prefers-reduced-motion: reduce) {
 		.brand:hover .brand-avatar-frame {
 			animation: none !important;
+		}
+	}
+	.crimson-term-bar {
+		display: none;
+		width: 100%;
+		background: #070305;
+		border-top: 1px dashed rgba(255, 56, 76, 0.28);
+		font-family: var(--font-mono);
+		font-size: 0.65rem;
+		letter-spacing: 0.1em;
+		color: var(--ink-muted);
+	}
+	:global(html[data-theme='crimson']) .crimson-term-bar {
+		display: flex;
+		justify-content: center;
+	}
+	.crimson-term-inner {
+		width: 1120px;
+		max-width: calc(100% - 2rem);
+		min-height: 24px;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		padding: 0.18rem 0;
+		white-space: nowrap;
+		overflow: hidden;
+	}
+	.term-left,
+	.term-right {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.45rem;
+		min-width: 0;
+	}
+	.term-prompt,
+	.term-hazard {
+		color: #ff2e43;
+		font-weight: 700;
+	}
+	.term-signal {
+		color: #7ce8ff;
+	}
+	.term-sep {
+		opacity: 0.4;
+	}
+	.term-clock {
+		font-variant-numeric: tabular-nums;
+		color: var(--ink-body);
+	}
+	.term-block {
+		color: #ff1e32;
+		font-size: 0.62rem;
+		animation: termCursorBlink 1.05s steps(1) infinite;
+	}
+	@media (max-width: 640px) {
+		.term-hazard,
+		.term-signal,
+		.term-sep {
+			display: none;
 		}
 	}
 	@media (max-width: 760px) {

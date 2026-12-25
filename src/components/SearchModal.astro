@@ -384,6 +384,9 @@
 	:global([data-theme='light']) .search-boil-frame {
 		filter: none;
 	}
+	:global([data-theme='crimson']) .search-boil-frame {
+		filter: drop-shadow(0 0 5px rgba(226, 61, 54, 0.35));
+	}
 	.search-dialog-inner {
 		position: relative;
 		z-index: 1;
@@ -500,6 +503,9 @@
 		border: 1px solid var(--border);
 		color: var(--blueprint-light);
 		background: rgba(63, 90, 224, 0.14);
+	}
+	:global([data-theme='crimson']) .search-results :global(.search-cat) {
+		background: rgba(200, 50, 43, 0.18);
 	}
 	.search-results :global(.search-cat[data-cat='project']) {
 		color: var(--gold);

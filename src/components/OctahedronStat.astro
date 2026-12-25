@@ -166,6 +166,27 @@ const { coreValue, label, subValue } = Astro.props;
 		--octa-ticket-inner-border: rgba(255, 255, 255, 0.45);
 		--octa-shadow: drop-shadow(0 4px 10px rgba(15, 23, 42, 0.12));
 	}
+	:global([data-theme='crimson']) .octa-stat {
+		--octa-fill: #050203;
+		--octa-stroke: #f6eef0;
+		--octa-back-stroke: rgba(255, 56, 76, 0.32);
+		--octa-fold-fill: #d90b1c;
+		--octa-fold-stroke: #ff3b4e;
+		--octa-num: #ff7a88;
+		--octa-num-shadow: 0 0 10px rgba(255, 30, 50, 0.8);
+		--octa-ticket-bg: #9e0b18;
+		--octa-ticket-border: #ff4d5e;
+		--octa-ticket-inner-border: rgba(246, 238, 240, 0.42);
+		--octa-shadow: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.65));
+	}
+	:global([data-theme='crimson']) .octa-die:hover {
+		filter: drop-shadow(0 0 10px rgba(255, 30, 50, 0.58)) var(--octa-shadow);
+	}
+	:global([data-theme='crimson']) .octa-ticket.is-pulsing {
+		box-shadow:
+			inset 0 0 0 2px var(--octa-ticket-border),
+			0 0 14px rgba(255, 77, 94, 0.82);
+	}
 	.octa-die {
 		position: relative;
 		z-index: 2;

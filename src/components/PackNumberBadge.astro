@@ -49,6 +49,9 @@ const patternId = `diamond-grid-${display.replace(/[^a-zA-Z0-9]/g, '') || 'x'}`;
 	:global([data-theme='light']) .pack-badge {
 		color: rgba(15, 23, 42, 0.52);
 	}
+	:global([data-theme='crimson']) .pack-badge {
+		color: rgba(246, 220, 224, 0.72);
+	}
 	.pack-badge-svg {
 		position: absolute;
 		inset: 0;
@@ -69,5 +72,9 @@ const patternId = `diamond-grid-${display.replace(/[^a-zA-Z0-9]/g, '') || 'x'}`;
 	:global([data-theme='light']) .pack-badge-num {
 		color: #1432c8;
 		text-shadow: none;
+	}
+	:global([data-theme='crimson']) .pack-badge-num {
+		color: #ff2e43;
+		text-shadow: 0 0 8px rgba(255, 30, 50, 0.6);
 	}
 </style>
