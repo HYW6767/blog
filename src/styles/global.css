@@ -2213,7 +2213,7 @@ html[data-theme='crimson'] .blueprint-spotlight-grid {
 	}
 }
 .is-crimson-rebuilding {
-	animation: crimsonRebuildScan 920ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+	animation: crimsonRebuildScan var(--rebuild-ms, 920ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
 	will-change: clip-path, transform, opacity;
 }
 .pwie-rebuild-layer {
@@ -2263,7 +2263,7 @@ html[data-theme='crimson'] .blueprint-spotlight-grid {
 	opacity: 0;
 }
 .crimson-rebuild-chip.is-scanning .crimson-rebuild-beam-wrap {
-	animation: crimsonRebuildBeamMove 920ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+	animation: crimsonRebuildBeamMove var(--rebuild-ms, 920ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .crimson-rebuild-beam {
 	height: 2px;

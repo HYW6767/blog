@@ -337,6 +337,165 @@ import SearchModal from './SearchModal.astro';
 			};
 		}
 
+		// ===== 可复用：深红终端「数字流编译重构页面」引擎 =====
+		const rebuildState = (window.__schemaRebuildState ||= {
+			timeouts: [],
+			intervals: [],
+			raf: 0,
+			layer: null,
+		});
+
+		const cancelDigitalRebuild = () => {
+			if (rebuildState.raf) {
+				window.cancelAnimationFrame(rebuildState.raf);
+				rebuildState.raf = 0;
+			}
+			while (rebuildState.timeouts.length) {
+				window.clearTimeout(rebuildState.timeouts.pop());
+			}
+			while (rebuildState.intervals.length) {
+				window.clearInterval(rebuildState.intervals.pop());
+			}
+			if (rebuildState.layer && rebuildState.layer.parentNode) {
+				rebuildState.layer.parentNode.removeChild(rebuildState.layer);
+			}
+			rebuildState.layer = null;
+			const leftoverLayer = document.getElementById('pwie-rebuild-layer');
+			if (leftoverLayer && leftoverLayer.parentNode) {
+				leftoverLayer.parentNode.removeChild(leftoverLayer);
+			}
+			document.querySelectorAll('.is-crimson-rebuild-wait, .is-crimson-rebuilding').forEach((el) => {
+				el.classList.remove('is-crimson-rebuild-wait', 'is-crimson-rebuilding');
+				if (el instanceof HTMLElement) {
+					el.style.removeProperty('--rebuild-ms');
+				}
+			});
+		};
+
+		const collectRebuildTargets = () => {
+			const hasPanel = Boolean(document.querySelector('main .schema-panel'));
+			const selector = hasPanel
+				? 'header, main .page-header, main .schema-panel, footer'
+				: 'header, main .page-header, main article, footer';
+			const raw = Array.from(document.querySelectorAll(selector)).filter(
+				(el) => el instanceof HTMLElement,
+			);
+			const unique = Array.from(new Set(raw));
+			return unique.filter((el) => !unique.some((other) => other !== el && other.contains(el)));
+		};
+
+		const runDigitalRebuild = (snapshots, { staggerMs = 160, buildMs = 920 } = {}) => {
+			cancelDigitalRebuild();
+			if (!snapshots || !snapshots.length) return;
+			if (reduceMotion()) {
+				snapshots.forEach((snap) => snap.el.classList.remove('is-crimson-rebuild-wait'));
+				return;
+			}
+
+			// 重新挂回待机隐藏态，确保随后逐块从上到下扫描显现
+			snapshots.forEach((snap) => {
+				if (snap.el instanceof HTMLElement) {
+					snap.el.classList.add('is-crimson-rebuild-wait');
+					snap.el.style.setProperty('--rebuild-ms', `${buildMs}ms`);
+				}
+			});
+
+			const layer = document.createElement('div');
+			layer.id = 'pwie-rebuild-layer';
+			layer.className = 'pwie-rebuild-layer';
+			layer.setAttribute('aria-hidden', 'true');
+			document.body.appendChild(layer);
+			rebuildState.layer = layer;
+
+			const makeBinaryLine = (len) => {
+				let out = '';
+				for (let i = 0; i < len; i += 1) {
+					out += Math.random() > 0.45 ? '1' : '0';
+					if ((i + 1) % 8 === 0 && i < len - 1) out += ' ';
+				}
+				return out;
+			};
+
+			const chips = [];
+			let visibleIdx = 0;
+
+			snapshots.forEach((snap) => {
+				const rect = snap.el.getBoundingClientRect();
+				if (rect.bottom <= 0 || rect.top >= window.innerHeight) {
+					snap.el.classList.remove('is-crimson-rebuild-wait');
+					if (snap.el instanceof HTMLElement) snap.el.style.removeProperty('--rebuild-ms');
+					return;
+				}
+
+				const myIdx = visibleIdx;
+				visibleIdx += 1;
+
+				const chip = document.createElement('div');
+				chip.className = 'crimson-rebuild-chip';
+				chip.style.top = `${rect.top}px`;
+				chip.style.left = `${rect.left}px`;
+				chip.style.width = `${rect.width}px`;
+				chip.style.height = `${rect.height}px`;
+				chip.style.setProperty('--rebuild-ms', `${buildMs}ms`);
+
+				const label = document.createElement('span');
+				label.className = 'crimson-rebuild-label';
+				label.textContent = `>_ BUILD // ${String(myIdx + 1).padStart(2, '0')}`;
+
+				const beamWrap = document.createElement('div');
+				beamWrap.className = 'crimson-rebuild-beam-wrap';
+
+				const beam = document.createElement('div');
+				beam.className = 'crimson-rebuild-beam';
+
+				const band = document.createElement('div');
+				band.className = 'crimson-rebuild-band';
+				const bandChars = Math.min(56, Math.max(18, Math.floor(rect.width / 8.5)));
+				const makeBandText = () =>
+					`${makeBinaryLine(bandChars)}\n${makeBinaryLine(bandChars)}`;
+				band.textContent = makeBandText();
+
+				beamWrap.appendChild(beam);
+				beamWrap.appendChild(band);
+				chip.appendChild(label);
+				chip.appendChild(beamWrap);
+				layer.appendChild(chip);
+				chips.push(chip);
+
+				const startTid = window.setTimeout(() => {
+					snap.el.classList.remove('is-crimson-rebuild-wait');
+					snap.el.classList.add('is-crimson-rebuilding');
+					chip.classList.add('is-scanning');
+
+					const timer = window.setInterval(() => {
+						band.textContent = makeBandText();
+						band.style.color = Math.random() < 0.22 ? '#7ce8ff' : '#ff5b6c';
+					}, 64);
+					rebuildState.intervals.push(timer);
+
+					const stopFlickerTid = window.setTimeout(() => {
+						window.clearInterval(timer);
+						chip.classList.add('is-done');
+					}, Math.max(60, buildMs - 60));
+					rebuildState.timeouts.push(stopFlickerTid);
+
+					const finishTid = window.setTimeout(() => {
+						snap.el.classList.remove('is-crimson-rebuilding');
+						if (snap.el instanceof HTMLElement) snap.el.style.removeProperty('--rebuild-ms');
+						chip.remove();
+					}, buildMs + 180);
+					rebuildState.timeouts.push(finishTid);
+				}, myIdx * staggerMs);
+				rebuildState.timeouts.push(startTid);
+			});
+
+			const totalCleanupMs = Math.max(1800, visibleIdx * staggerMs + buildMs + 300);
+			const cleanupTid = window.setTimeout(() => {
+				cancelDigitalRebuild();
+			}, totalCleanupMs);
+			rebuildState.timeouts.push(cleanupTid);
+		};
+
 		if (!window.__triggerPwieDevourUnlock) {
 			const REQUIRED_RELICS = ['golden-thread', 'floral-shoes', 'residue-log'];
 			let ritualRunning = false;
@@ -432,7 +591,7 @@ import SearchModal from './SearchModal.astro';
 				}, 3380);
 				// 3.72s：待覆盖层基本消散、数字雨背景清晰显露后，正式启动 Act 4 数字重构页面
 				window.setTimeout(() => {
-					runDigitalRebuild(snapshots);
+					runDigitalRebuild(snapshots, { staggerMs: 160, buildMs: 920 });
 				}, 3720);
 				window.setTimeout(() => {
 					overlay.hidden = true;
@@ -440,112 +599,6 @@ import SearchModal from './SearchModal.astro';
 					if (bootStage) bootStage.hidden = true;
 					ritualRunning = false;
 				}, 3850);
-			};
-
-			const runDigitalRebuild = (snapshots) => {
-				if (!snapshots.length) return;
-				if (reduceMotion()) {
-					snapshots.forEach((snap) => snap.el.classList.remove('is-crimson-rebuild-wait'));
-					return;
-				}
-
-				const layer = document.createElement('div');
-				layer.id = 'pwie-rebuild-layer';
-				layer.className = 'pwie-rebuild-layer';
-				layer.setAttribute('aria-hidden', 'true');
-				document.body.appendChild(layer);
-
-				const makeBinaryLine = (len) => {
-					let out = '';
-					for (let i = 0; i < len; i += 1) {
-						out += Math.random() > 0.45 ? '1' : '0';
-						if ((i + 1) % 8 === 0 && i < len - 1) out += ' ';
-					}
-					return out;
-				};
-
-				const chips = [];
-				const flickerTimers = [];
-				const STAGGER_MS = 160;
-				const BUILD_MS = 920;
-				let visibleIdx = 0;
-
-				snapshots.forEach((snap) => {
-					const rect = snap.el.getBoundingClientRect();
-					// 视口外区块直接恢复可见，无需创建覆盖片
-					if (rect.bottom <= 0 || rect.top >= window.innerHeight) {
-						snap.el.classList.remove('is-crimson-rebuild-wait');
-						return;
-					}
-
-					const myIdx = visibleIdx;
-					visibleIdx += 1;
-
-					const chip = document.createElement('div');
-					chip.className = 'crimson-rebuild-chip';
-					chip.style.top = `${rect.top}px`;
-					chip.style.left = `${rect.left}px`;
-					chip.style.width = `${rect.width}px`;
-					chip.style.height = `${rect.height}px`;
-
-					const label = document.createElement('span');
-					label.className = 'crimson-rebuild-label';
-					label.textContent = `>_ BUILD // ${String(myIdx + 1).padStart(2, '0')}`;
-
-					// 激光扫描前沿：紧跟 ~36px 动态解扰二进制数字带
-					const beamWrap = document.createElement('div');
-					beamWrap.className = 'crimson-rebuild-beam-wrap';
-
-					const beam = document.createElement('div');
-					beam.className = 'crimson-rebuild-beam';
-
-					const band = document.createElement('div');
-					band.className = 'crimson-rebuild-band';
-					const bandChars = Math.min(56, Math.max(18, Math.floor(rect.width / 8.5)));
-					const makeBandText = () =>
-						`${makeBinaryLine(bandChars)}\n${makeBinaryLine(bandChars)}`;
-					band.textContent = makeBandText();
-
-					beamWrap.appendChild(beam);
-					beamWrap.appendChild(band);
-					chip.appendChild(label);
-					chip.appendChild(beamWrap);
-					layer.appendChild(chip);
-					chips.push(chip);
-
-					window.setTimeout(() => {
-						snap.el.classList.remove('is-crimson-rebuild-wait');
-						snap.el.classList.add('is-crimson-rebuilding');
-						chip.classList.add('is-scanning');
-
-						const timer = window.setInterval(() => {
-							band.textContent = makeBandText();
-							band.style.color = Math.random() < 0.22 ? '#7ce8ff' : '#ff5b6c';
-						}, 64);
-						flickerTimers.push(timer);
-
-						window.setTimeout(() => {
-							window.clearInterval(timer);
-							chip.classList.add('is-done');
-						}, BUILD_MS - 60);
-
-						window.setTimeout(() => {
-							snap.el.classList.remove('is-crimson-rebuilding');
-							chip.remove();
-						}, BUILD_MS + 180);
-					}, myIdx * STAGGER_MS);
-				});
-
-				// 兜底彻底清理所有临时节点、定时器与类名
-				const totalCleanupMs = Math.max(1800, visibleIdx * STAGGER_MS + BUILD_MS + 300);
-				window.setTimeout(() => {
-					flickerTimers.forEach((t) => window.clearInterval(t));
-					snapshots.forEach((snap) => {
-						snap.el.classList.remove('is-crimson-rebuild-wait', 'is-crimson-rebuilding');
-					});
-					chips.forEach((c) => c.remove());
-					if (layer.parentNode) layer.parentNode.removeChild(layer);
-				}, totalCleanupMs);
 			};
 
 			window.__triggerPwieDevourUnlock = () => {
@@ -1086,6 +1139,21 @@ import SearchModal from './SearchModal.astro';
 					window.dispatchEvent(new CustomEvent('schema:theme-changed', { detail: { theme: next } }));
 				};
 
+				if (next === 'crimson' && !reduceMotion()) {
+					cancelDigitalRebuild();
+					applyTheme();
+					const targets = collectRebuildTargets();
+					const snapshots = targets.map((el) => ({ el }));
+					targets.forEach((el) => el.classList.add('is-crimson-rebuild-wait'));
+					rebuildState.raf = window.requestAnimationFrame(() => {
+						rebuildState.raf = 0;
+						runDigitalRebuild(snapshots, { staggerMs: 110, buildMs: 740 });
+					});
+					return;
+				}
+
+				cancelDigitalRebuild();
+
 				if (document.startViewTransition && !reduceMotion()) {
 					const rect = btn.getBoundingClientRect();
 					const x = rect.left + rect.width / 2;
@@ -1148,6 +1216,7 @@ import SearchModal from './SearchModal.astro';
 
 			// Astro ClientRouter 生命周期：扫光进度条、主题保持、导航高亮同步
 			document.addEventListener('astro:before-preparation', () => setNavLoading(true));
+			document.addEventListener('astro:before-swap', cancelDigitalRebuild);
 			document.addEventListener('astro:after-swap', () => {
 				applySavedTheme();
 				syncActiveNav();
