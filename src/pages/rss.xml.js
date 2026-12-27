@@ -4,7 +4,9 @@ import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 
 export async function GET(context) {
 	const posts = (await getCollection('blog')).sort(
-		(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+		(a, b) =>
+			Number(Boolean(b.data.pinned)) - Number(Boolean(a.data.pinned)) ||
+			b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
 	);
 	return rss({
 		title: SITE_TITLE,

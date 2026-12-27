@@ -16,6 +16,7 @@ const blog = defineCollection({
 			heroImage: z.optional(image()),
 			tags: z.array(z.string()).default([]),
 			category: z.enum(['notes', 'writing', 'thoughts']).default('writing'),
+			pinned: z.boolean().default(false),
 		}),
 });
 

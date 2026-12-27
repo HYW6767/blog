@@ -3,6 +3,7 @@ title: '欢迎来到我的博客'
 description: '介绍这个 Astro 博客的目录结构、写作方式、本地预览和免费部署方法。'
 pubDate: '2026-12-24'
 category: 'writing'
+pinned: true
 tags: ['随笔', 'Astro']
 ---
 

@@ -11,7 +11,9 @@ import { SITE_DESCRIPTION, SITE_TITLE } from '../../consts';
 import { getNodeLabel, inferNodeKind } from '../../utils/nodeKind';
 
 const posts = (await getCollection('blog')).sort(
-	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+	(a, b) =>
+		Number(Boolean(b.data.pinned)) - Number(Boolean(a.data.pinned)) ||
+		b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
 );
 
 // 按年份分组，渲染「图纸分区框 + 低透明度幽灵标题」
@@ -159,6 +161,7 @@ let globalIndex = 0;
 												</h2>
 											</div>
 											<div class="pack-header-meta">
+												{post.data.pinned && <span class="pinned-badge">◆ 置顶</span>}
 												<span class="node-type-badge" style="margin: 0;">{getNodeLabel(kind)}</span>
 												<FormattedDate date={post.data.pubDate} />
 											</div>
