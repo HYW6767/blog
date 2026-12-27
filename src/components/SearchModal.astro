@@ -38,9 +38,40 @@
 				/>
 				<button type="button" class="search-esc" data-search-close aria-label="关闭搜索">ESC</button>
 			</div>
-			<div class="search-body">
+			<div class="search-body" id="schema-search-body">
 				<div id="schema-search-meta" class="search-meta">SEARCH_SYS // READY</div>
 				<ul id="schema-search-results" class="search-results" role="listbox"></ul>
+			</div>
+			<div class="search-terminal-view" id="schema-search-terminal" hidden>
+				<div class="term-view-top">
+					<span class="term-view-alert">&gt;_ SYS_ALERT // LIQUIDATION_OVERRIDE · MEMORY_RESIDUE</span>
+					<button type="button" class="term-back-btn" id="term-back-btn">← 返回检索</button>
+				</div>
+				<div class="term-view-log">
+					<p>紧急清算（LIQUIDATION）已覆盖全楼层记录。</p>
+					<p>多数人归于黑派的静态永恒，而你还记得上一轮循环。</p>
+					<p>在 2F 奢华大厅的底层索引中，一页未被彻底抹除的残留日志仍在微弱回响——</p>
+				</div>
+				<div class="term-view-feedback" id="term-view-feedback" hidden></div>
+				<div class="term-view-actions" id="term-view-actions">
+					<button type="button" class="term-choice-btn term-choice-btn--noir" id="term-btn-noir">
+						[ LE NOIR ] 接受清算 · 归于静默秩序
+					</button>
+					<button type="button" class="term-choice-btn term-choice-btn--rouge" id="term-btn-rouge">
+						[ LE ROUGE ] 拒绝覆写 · 截留这份残留日志
+					</button>
+				</div>
+				<div class="term-view-owned" id="term-view-owned" hidden>
+					<span class="term-owned-tag">[✓ 已持有：残留日志]</span>
+					<blockquote class="term-archive-quote">
+						<span class="term-archive-label">ARCHIVE_FRAGMENT // 某人在库存整理最后留下的话语</span>
+						<div class="term-archive-fr" lang="fr">
+							<p>Je t’attends au sixième étage.</p>
+							<p>Frappe doucement quatre fois à l’endroit convenu, puis prononce le mot de passe.</p>
+							<p>Je sortirai te chercher.</p>
+						</div>
+					</blockquote>
+				</div>
 			</div>
 			<div class="search-foot">
 				<span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
@@ -64,10 +95,20 @@
 			friend: '友链',
 		};
 
+		const RESTORE_RE = /^>?\s*restore\s+02f-rouge$/i;
+
 		let indexCache = null;
 		let loadingPromise = null;
 		let activeIdx = 0;
 		let currentResults = [];
+		let noirResetTimer = 0;
+
+		const isLiquidationHintQuery = (raw) => {
+			const q = String(raw || '').trim().toLowerCase();
+			return q === '清算' || q === 'liquidation';
+		};
+
+		const isRestoreCommand = (raw) => RESTORE_RE.test(String(raw || '').trim());
 
 		const escapeHtml = (str) =>
 			String(str ?? '')
@@ -159,9 +200,51 @@
 		const getElements = () => ({
 			modal: document.getElementById('schema-search-modal'),
 			input: document.getElementById('schema-search-input'),
+			body: document.getElementById('schema-search-body'),
 			meta: document.getElementById('schema-search-meta'),
 			list: document.getElementById('schema-search-results'),
+			termView: document.getElementById('schema-search-terminal'),
+			termFeedback: document.getElementById('term-view-feedback'),
+			termActions: document.getElementById('term-view-actions'),
+			termOwned: document.getElementById('term-view-owned'),
 		});
+
+		const syncTerminalState = () => {
+			const { termActions, termOwned } = getElements();
+			if (!termActions || !termOwned) return;
+			const hasResidue = Boolean(
+				window.__schemaFragments && window.__schemaFragments.has('residue-log'),
+			);
+			termActions.hidden = hasResidue;
+			termOwned.hidden = !hasResidue;
+		};
+
+		const showSearchListView = () => {
+			if (noirResetTimer) {
+				window.clearTimeout(noirResetTimer);
+				noirResetTimer = 0;
+			}
+			const { body, termView, termFeedback } = getElements();
+			if (body) body.hidden = false;
+			if (termView) termView.hidden = true;
+			if (termFeedback) {
+				termFeedback.hidden = true;
+				termFeedback.className = 'term-view-feedback';
+				termFeedback.textContent = '';
+			}
+		};
+
+		const showTerminalView = () => {
+			const { body, termView, termFeedback } = getElements();
+			if (body) body.hidden = true;
+			if (termView) termView.hidden = false;
+			if (termFeedback) {
+				termFeedback.hidden = true;
+				termFeedback.className = 'term-view-feedback';
+				termFeedback.textContent = '';
+			}
+			syncTerminalState();
+		};
 
 		const renderResults = (query = '') => {
 			const { meta, list } = getElements();
@@ -176,18 +259,30 @@
 						.filter(Boolean)
 				: [];
 
+			const hitRestore = isRestoreCommand(trimmed);
+			const hitLiquidationHint = !hitRestore && isLiquidationHintQuery(trimmed);
+
 			if (!tokens.length) {
 				const posts = data.filter((item) => item.type === 'post').slice(0, 4);
 				currentResults = posts;
 				meta.textContent = `RECENT // 最新 ${posts.length} 篇`;
 			} else {
-				currentResults = data
+				const matched = data
 					.map((entry) => ({ entry, score: scoreEntry(entry, tokens) }))
 					.filter((item) => item.score > 0)
 					.sort((a, b) => b.score - a.score)
 					.slice(0, 12)
 					.map((item) => item.entry);
-				meta.textContent = `MATCHES // 共找到 ${currentResults.length} 条结果`;
+				if (hitRestore) {
+					currentResults = [{ type: 'liquidation', id: '__liquidation__' }, ...matched];
+					meta.textContent = `SYS_DECRYPT // 指令校验通过 · 发现 1 条残留日志`;
+				} else if (hitLiquidationHint) {
+					currentResults = [{ type: 'liquidation-locked', id: '__liquidation_locked__' }, ...matched];
+					meta.textContent = `LOCKED // 底层索引已锁定 · 需要完整恢复指令`;
+				} else {
+					currentResults = matched;
+					meta.textContent = `MATCHES // 共找到 ${currentResults.length} 条结果`;
+				}
 			}
 
 			activeIdx = 0;
@@ -199,6 +294,41 @@
 
 			list.innerHTML = currentResults
 				.map((item, idx) => {
+					if (item.type === 'liquidation-locked') {
+						return `
+							<li class="search-locked-card" aria-label="底层索引已锁定">
+								<div class="search-result-head">
+									<span class="search-cat search-cat--liquidation">LOCKED // LIQUIDATION</span>
+									<span class="search-date search-date--liquidation">KEY REQUIRED</span>
+								</div>
+								<div class="search-result-title search-locked-title">[已清算] 底层索引已锁定 · 需要完整恢复指令</div>
+								<div class="search-locked-format">&gt; restore [Ⅰ]-[Ⅱ]</div>
+								<ul class="search-locked-clues">
+									<li>Ⅰ · 见光方显，藏于自述之末。</li>
+									<li>Ⅱ · 隐于夜幕，三叩落款之黑。</li>
+								</ul>
+							</li>
+						`;
+					}
+					if (item.type === 'liquidation') {
+						return `
+							<li>
+								<button
+									type="button"
+									class="search-result search-result--liquidation ${idx === activeIdx ? 'is-selected' : ''}"
+									data-result-idx="${idx}"
+									data-liquidation-entry="1"
+								>
+									<div class="search-result-head">
+										<span class="search-cat search-cat--liquidation">UNARCHIVED // DECRYPTED</span>
+										<span class="search-date search-date--liquidation">CYCLE #02</span>
+									</div>
+									<div class="search-result-title">[DECRYPTED] 2F 奢华大厅 · 未抹除的残留日志</div>
+									<div class="search-result-snippet">恢复指令已匹配。紧急清算重置了数亿名囚犯的时间线，但这条记录的红派回声仍在检索底层脉动——点击或按 Enter 接入残留终端。</div>
+								</button>
+							</li>
+						`;
+					}
 					const label = CATEGORY_LABELS[item.category] || '文章';
 					const isExt = /^https?:\/\//.test(item.url);
 					const tagHtml = (item.tags || [])
@@ -241,6 +371,7 @@
 		const closeModal = () => {
 			const { modal } = getElements();
 			if (!modal || modal.hidden) return;
+			showSearchListView();
 			modal.hidden = true;
 			document.body.classList.remove('is-search-open');
 		};
@@ -248,6 +379,7 @@
 		const openModal = async () => {
 			const { modal, input, meta } = getElements();
 			if (!modal || !input) return;
+			showSearchListView();
 			modal.hidden = false;
 			document.body.classList.add('is-search-open');
 			input.focus();
@@ -275,6 +407,49 @@
 				closeModal();
 				return;
 			}
+			if (target.closest('[data-liquidation-entry]')) {
+				e.preventDefault();
+				showTerminalView();
+				return;
+			}
+			if (target.closest('#term-back-btn')) {
+				showSearchListView();
+				const { input } = getElements();
+				if (input) input.focus();
+				return;
+			}
+			if (target.closest('#term-btn-noir')) {
+				const { termFeedback, termActions } = getElements();
+				if (termActions) termActions.hidden = true;
+				if (termFeedback) {
+					termFeedback.className = 'term-view-feedback is-noir';
+					termFeedback.textContent = '>_ 已顺从黑派秩序。记忆被重新覆写，循环继续……';
+					termFeedback.hidden = false;
+				}
+				if (noirResetTimer) window.clearTimeout(noirResetTimer);
+				noirResetTimer = window.setTimeout(() => {
+					showSearchListView();
+					const { input } = getElements();
+					if (input) input.focus();
+				}, 1200);
+				return;
+			}
+			if (target.closest('#term-btn-rouge')) {
+				const { termFeedback } = getElements();
+				if (termFeedback) {
+					termFeedback.className = 'term-view-feedback is-rouge';
+					termFeedback.textContent = '>_ 清算封锁已绕过，这页未被抹除的残留日志已归入你的档案。';
+					termFeedback.hidden = false;
+				}
+				if (window.__schemaFragments) {
+					window.__schemaFragments.grant('residue-log', {
+						name: '残留日志',
+						desc: '紧急清算抹去了数亿人的记忆，唯有这页截留自底层的残留日志，还记着上一轮循环的真相。',
+					});
+				}
+				syncTerminalState();
+				return;
+			}
 			if (target.closest('.search-result')) {
 				closeModal();
 			}
@@ -283,6 +458,7 @@
 		document.addEventListener('input', (e) => {
 			const target = e.target;
 			if (target instanceof HTMLInputElement && target.id === 'schema-search-input') {
+				showSearchListView();
 				renderResults(target.value);
 			}
 		});
@@ -299,7 +475,7 @@
 				return;
 			}
 
-			const { modal, list } = getElements();
+			const { modal, list, termView } = getElements();
 			if (!modal || modal.hidden) return;
 
 			if (e.key === 'Escape') {
@@ -308,6 +484,7 @@
 				return;
 			}
 
+			if (termView && !termView.hidden) return;
 			if (!currentResults.length) return;
 
 			if (e.key === 'ArrowDown') {
@@ -320,7 +497,10 @@
 				updateSelection();
 			} else if (e.key === 'Enter' && list) {
 				const selected = list.querySelector(`.search-result[data-result-idx="${activeIdx}"]`);
-				if (selected instanceof HTMLAnchorElement) {
+				if (selected instanceof HTMLElement && selected.hasAttribute('data-liquidation-entry')) {
+					e.preventDefault();
+					showTerminalView();
+				} else if (selected instanceof HTMLAnchorElement) {
 					e.preventDefault();
 					closeModal();
 					selected.click();
@@ -516,6 +696,284 @@
 		color: var(--mint);
 		border-color: var(--mint);
 		background: var(--mint-soft);
+	}
+	/* ===== 清算两级口令：锁定线索回执卡片 ===== */
+	.search-results :global(.search-locked-card) {
+		padding: 0.85rem 1rem;
+		border: 1px dashed rgba(255, 56, 76, 0.56);
+		background:
+			repeating-linear-gradient(
+				0deg,
+				transparent 0 2px,
+				rgba(255, 24, 44, 0.035) 2px 3px
+			),
+			rgba(22, 8, 12, 0.86);
+	}
+	:global([data-theme='light']) .search-results :global(.search-locked-card) {
+		border-color: rgba(198, 40, 40, 0.45);
+		background: #fcf4f4;
+	}
+	.search-results :global(.search-locked-title) {
+		margin-bottom: 0.4rem;
+		color: var(--ink-title);
+	}
+	.search-results :global(.search-locked-format) {
+		display: inline-block;
+		margin-bottom: 0.48rem;
+		padding: 0.16rem 0.5rem;
+		font-family: var(--font-mono);
+		font-size: 0.74rem;
+		color: #ffb03a;
+		border: 1px solid rgba(255, 176, 58, 0.38);
+		background: rgba(255, 176, 58, 0.08);
+	}
+	:global([data-theme='light']) .search-results :global(.search-locked-format) {
+		color: #9a5b0c;
+		border-color: rgba(154, 91, 12, 0.32);
+		background: rgba(255, 176, 58, 0.12);
+	}
+	.search-results :global(.search-locked-clues) {
+		margin: 0;
+		padding-left: 1.15rem;
+		display: flex;
+		flex-direction: column;
+		gap: 0.24rem;
+		font-size: 0.8rem;
+		line-height: 1.5;
+		color: var(--ink-body);
+	}
+	/* ===== 清算残留记忆条目 & 内联终端视图 ===== */
+	.search-results :global(.search-result--liquidation) {
+		width: 100%;
+		text-align: left;
+		cursor: var(--cursor-pointer, pointer);
+		border-color: rgba(255, 46, 67, 0.62);
+		background:
+			repeating-linear-gradient(
+				0deg,
+				transparent 0 2px,
+				rgba(255, 24, 44, 0.045) 2px 3px
+			),
+			rgba(28, 7, 12, 0.92);
+		box-shadow: inset 0 0 18px rgba(217, 11, 28, 0.16);
+	}
+	:global([data-theme='light']) .search-results :global(.search-result--liquidation) {
+		background:
+			repeating-linear-gradient(
+				0deg,
+				transparent 0 2px,
+				rgba(198, 40, 40, 0.05) 2px 3px
+			),
+			#fdf2f2;
+		border-color: rgba(198, 40, 40, 0.52);
+	}
+	.search-results :global(.search-cat--liquidation) {
+		color: #ff4d5e;
+		border-color: #ff2e43;
+		background: rgba(217, 11, 28, 0.22);
+		letter-spacing: 0.08em;
+	}
+	.search-results :global(.search-date--liquidation) {
+		color: #ffb03a;
+	}
+	.search-terminal-view {
+		padding: 1rem 1.1rem 1.15rem;
+		overflow-y: auto;
+		display: flex;
+		flex-direction: column;
+		gap: 0.95rem;
+		font-family: var(--font-mono);
+		background:
+			repeating-linear-gradient(
+				0deg,
+				transparent 0 2px,
+				rgba(255, 24, 44, 0.03) 2px 3px
+			),
+			rgba(14, 5, 8, 0.92);
+	}
+	:global([data-theme='light']) .search-terminal-view {
+		background:
+			repeating-linear-gradient(
+				0deg,
+				transparent 0 2px,
+				rgba(198, 40, 40, 0.035) 2px 3px
+			),
+			#fcf4f4;
+	}
+	.term-view-top {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+		padding-bottom: 0.55rem;
+		border-bottom: 1px dashed rgba(255, 56, 76, 0.42);
+	}
+	.term-view-alert {
+		font-size: 0.68rem;
+		letter-spacing: 0.1em;
+		color: #ff4d5e;
+		font-weight: 700;
+	}
+	:global([data-theme='light']) .term-view-alert {
+		color: #b71c1c;
+	}
+	.term-back-btn {
+		padding: 0.18rem 0.55rem;
+		font-family: var(--font-mono);
+		font-size: 0.7rem;
+		border: 1px solid var(--border);
+		background: var(--surface-subtle);
+		color: var(--ink-body);
+		cursor: var(--cursor-pointer, pointer);
+	}
+	.term-back-btn:hover {
+		border-color: var(--border-strong);
+		color: var(--ink-title);
+	}
+	.term-view-log {
+		display: flex;
+		flex-direction: column;
+		gap: 0.55rem;
+		font-size: 0.88rem;
+		line-height: 1.65;
+		color: var(--ink-title);
+		font-family: var(--font-serif);
+	}
+	.term-view-log p {
+		margin: 0;
+	}
+	.term-view-feedback {
+		padding: 0.65rem 0.85rem;
+		font-size: 0.78rem;
+		border-left: 2.5px solid var(--silver);
+		background: var(--surface-subtle);
+	}
+	.term-view-feedback.is-noir {
+		color: var(--ink-muted);
+		border-left-color: var(--silver);
+	}
+	.term-view-feedback.is-rouge {
+		color: #ff7a88;
+		border-left-color: #ff1e32;
+		background: rgba(217, 11, 28, 0.16);
+	}
+	:global([data-theme='light']) .term-view-feedback.is-rouge {
+		color: #b71c1c;
+	}
+	.term-view-actions {
+		display: flex;
+		flex-direction: column;
+		gap: 0.55rem;
+	}
+	.term-choice-btn {
+		width: 100%;
+		padding: 0.66rem 0.9rem;
+		text-align: left;
+		font-family: var(--font-mono);
+		font-size: 0.76rem;
+		letter-spacing: 0.04em;
+		border: 1px solid var(--border);
+		cursor: var(--cursor-pointer, pointer);
+		transition: border-color 150ms ease-out, background-color 150ms ease-out, color 150ms ease-out;
+	}
+	.term-choice-btn--noir {
+		background: var(--surface-subtle);
+		color: var(--ink-muted);
+	}
+	.term-choice-btn--noir:hover {
+		border-color: var(--border-strong);
+		color: var(--ink-title);
+	}
+	.term-choice-btn--rouge {
+		border-color: rgba(255, 46, 67, 0.72);
+		background: rgba(217, 11, 28, 0.2);
+		color: #ffd6db;
+	}
+	.term-choice-btn--rouge:hover {
+		border-color: #ff1e32;
+		background: rgba(217, 11, 28, 0.34);
+		color: #ffffff;
+	}
+	:global([data-theme='light']) .term-choice-btn--rouge {
+		color: #991b1b;
+		background: rgba(198, 40, 40, 0.1);
+	}
+	:global([data-theme='light']) .term-choice-btn--rouge:hover {
+		background: rgba(198, 40, 40, 0.18);
+		color: #7f1d1d;
+	}
+	.term-view-owned {
+		display: flex;
+		flex-direction: column;
+		gap: 0.45rem;
+		padding: 0.72rem 0.9rem;
+		border: 1px solid rgba(255, 46, 67, 0.5);
+		background: rgba(217, 11, 28, 0.12);
+	}
+	.term-owned-tag {
+		font-size: 0.74rem;
+		font-weight: 700;
+		color: #ff4d5e;
+	}
+	:global([data-theme='light']) .term-owned-tag {
+		color: #b71c1c;
+	}
+	.term-archive-quote {
+		margin: 0.25rem 0 0;
+		padding: 0.78rem 0.95rem;
+		border-left: 2.5px solid #ff2e43;
+		background:
+			repeating-linear-gradient(
+				0deg,
+				transparent 0 2px,
+				rgba(255, 24, 44, 0.03) 2px 3px
+			),
+			rgba(18, 6, 10, 0.68);
+	}
+	:global([data-theme='light']) .term-archive-quote {
+		border-left-color: #c62828;
+		background: rgba(255, 250, 250, 0.92);
+	}
+	.term-archive-label {
+		display: block;
+		margin-bottom: 0.5rem;
+		font-family: var(--font-mono);
+		font-size: 0.64rem;
+		letter-spacing: 0.1em;
+		color: #ffb03a;
+	}
+	:global([data-theme='light']) .term-archive-label {
+		color: #9a5b0c;
+	}
+	.term-archive-fr {
+		font-family: var(--font-serif);
+		font-style: italic;
+		font-size: 0.92rem;
+		line-height: 1.72;
+		letter-spacing: 0.03em;
+		color: var(--ink-title);
+	}
+	.term-archive-fr p {
+		margin: 0;
+	}
+	.term-archive-fr p + p {
+		margin-top: 0.22rem;
+	}
+	.term-owned-hint {
+		font-family: var(--font-sans);
+		font-size: 0.8rem;
+		color: var(--ink-body);
+	}
+	.term-home-link {
+		display: inline-block;
+		margin-top: 0.2rem;
+		font-size: 0.74rem;
+		color: #ffb03a;
+		text-decoration: none;
+	}
+	.term-home-link:hover {
+		text-decoration: underline;
 	}
 	.search-results :global(.search-date) {
 		color: var(--ink-muted);

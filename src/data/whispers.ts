@@ -62,8 +62,8 @@ export const WHISPERS: WhisperItem[] = [
 		id: 'hint-search-cmd',
 		pool: 'hint',
 		tag: 'SIGNAL // ECHO',
-		text: '按下 Ctrl+K 唤出检索框，也许它除了找文章，还能听懂几句未归档的旧口令。',
-		fragmentId: 'frag-search-cmd',
+		text: '按下 Ctrl+K 唤出检索框，试着输入「清算」——只是完整的恢复密钥，被拆开藏在了白昼与暗域的缝隙里。',
+		fragmentId: 'residue-log',
 	},
 	{
 		id: 'hint-knock-mark',
@@ -92,6 +92,12 @@ export const WHISPERS: WhisperItem[] = [
 		tag: 'SIGNAL // ECHO',
 		fragmentId: 'floral-shoes',
 		text: '“她希望归于尘土，于是所有渴望生的事物都将归于尘土。”——档案编号 T-04-53；若在实验室将线框频率反复推向两极，或许能在杂讯深处调出那缕粉绿余香。',
+	},
+	{
+		id: 'hint-pwie-name',
+		pool: 'hint',
+		tag: 'SIGNAL // ECHO',
+		text: '在数据库的角落，残留着一个似乎被人遗忘的名字——「Pwie」。',
 	},
 
 	// ===== crimson：深红终端专属截获电文（4 条）=====

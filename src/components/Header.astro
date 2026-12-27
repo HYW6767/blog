@@ -168,6 +168,9 @@ import SearchModal from './SearchModal.astro';
 		<span class="toast-icon" data-icon="floral-shoes">
 			<FragmentIcon name="floral-shoes" size={18} />
 		</span>
+		<span class="toast-icon" data-icon="residue-log">
+			<FragmentIcon name="residue-log" size={18} />
+		</span>
 		<span class="toast-icon" data-icon="default">
 			<FragmentIcon name="default" size={16} />
 		</span>
@@ -176,6 +179,42 @@ import SearchModal from './SearchModal.astro';
 		<span class="fragment-toast-kicker">FRAGMENT ACQUIRED // 获得彩蛋碎片</span>
 		<span class="fragment-toast-name" id="fragment-toast-name">金线</span>
 		<span class="fragment-toast-desc" id="fragment-toast-desc"></span>
+	</div>
+</div>
+<canvas
+	id="crimson-matrix-rain"
+	class="crimson-matrix-rain"
+	aria-hidden="true"
+	transition:persist="schema-crimson-rain"
+></canvas>
+<div
+	id="schema-crimson-ritual-overlay"
+	class="pwie-devour-overlay"
+	role="status"
+	aria-live="assertive"
+	hidden
+	transition:persist="schema-crimson-ritual"
+>
+	<canvas id="pwie-devour-canvas" class="pwie-devour-canvas" aria-hidden="true"></canvas>
+	<div class="pwie-horizon-glow" aria-hidden="true"></div>
+	<div class="pwie-scan-beam" aria-hidden="true"></div>
+	<div class="pwie-shockwave-ring" aria-hidden="true"></div>
+	<div class="pwie-silence-cursor" id="pwie-silence-cursor" aria-hidden="true">▋</div>
+	<div class="pwie-boot-stage" id="pwie-boot-stage" hidden>
+		<div class="le-rouge-banner" id="le-rouge-banner">
+			<span class="le-rouge-kicker">SIGNAL OVERRIDE // TTY.00</span>
+			<h2 class="le-rouge-title" data-text="LE_ROUGE">LE_ROUGE</h2>
+			<span class="le-rouge-sub">CRIMSON TERMINAL · AWAKENED</span>
+		</div>
+		<div class="crimson-ritual-box" id="crimson-ritual-box">
+			<div class="crimson-ritual-head">
+				<span>SYS_OVERRIDE // LE_ROUGE</span>
+				<span class="crimson-ritual-cursor" aria-hidden="true">▋</span>
+			</div>
+			<p class="crimson-ritual-line crimson-ritual-line--warn" id="crimson-ritual-l1">&gt;_ [WARN] BLUEPRINT_DOM // COMPLETELY DEVOURED</p>
+			<p class="crimson-ritual-line" id="crimson-ritual-l2">&gt;_ ENTITY: PWIE -&gt; BUFFET [FINAL FORM] // OVERRIDE</p>
+			<p class="crimson-ritual-line crimson-ritual-line--final" id="crimson-ritual-l3">&gt;_ BOOTING TTY.00 // CRIMSON_TERMINAL [UNLOCKED]</p>
+		</div>
 	</div>
 </div>
 
@@ -198,10 +237,24 @@ import SearchModal from './SearchModal.astro';
 				if (!raw) return { collected: [], updatedAt: 0 };
 				const parsed = JSON.parse(raw);
 				if (parsed && Array.isArray(parsed.collected)) {
-					return {
-						collected: parsed.collected.filter((item) => typeof item === 'string'),
+					let migrated = false;
+					const normalized = [];
+					parsed.collected.forEach((item) => {
+						if (typeof item !== 'string') return;
+						const nextId = item === 'crimson-cocoon' ? 'residue-log' : item;
+						if (nextId !== item) migrated = true;
+						if (!normalized.includes(nextId)) normalized.push(nextId);
+					});
+					const store = {
+						collected: normalized,
 						updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : 0,
 					};
+					if (migrated) {
+						try {
+							localStorage.setItem(FRAGMENTS_KEY, JSON.stringify(store));
+						} catch (_) {}
+					}
+					return store;
 				}
 			} catch (_) {}
 			return { collected: [], updatedAt: 0 };
@@ -245,7 +298,9 @@ import SearchModal from './SearchModal.astro';
 			}
 
 			toast.dataset.fragmentId =
-				id === 'golden-thread' || id === 'floral-shoes' ? id : 'default';
+				id === 'golden-thread' || id === 'floral-shoes' || id === 'residue-log'
+					? id
+					: 'default';
 			nameEl.textContent = meta && meta.name ? meta.name : '未知碎片';
 			descEl.textContent = meta && meta.desc ? meta.desc : '';
 			toast.classList.remove('is-hiding');
@@ -280,6 +335,666 @@ import SearchModal from './SearchModal.astro';
 					return true;
 				},
 			};
+		}
+
+		if (!window.__triggerPwieDevourUnlock) {
+			const REQUIRED_RELICS = ['golden-thread', 'floral-shoes', 'residue-log'];
+			let ritualRunning = false;
+
+			const restoreDevouredDom = (snapshots) => {
+				snapshots.forEach((snap) => {
+					snap.el.style.transform = snap.transform;
+					snap.el.style.opacity = snap.opacity;
+					snap.el.style.transition = snap.transition;
+					snap.el.style.transformOrigin = snap.transformOrigin;
+				});
+			};
+
+			const activateCrimsonTheme = () => {
+				localStorage.setItem('schema_crimson_unlocked', '1');
+				localStorage.setItem('theme', 'crimson');
+				root.dataset.theme = 'crimson';
+				window.dispatchEvent(
+					new CustomEvent('schema:theme-changed', { detail: { theme: 'crimson' } }),
+				);
+			};
+
+			const TRANSIENT_OVERLAY_CLASSES = [
+				'is-blackout',
+				'is-silence',
+				'is-dawn',
+				'is-booting',
+				'is-glitch',
+				'is-logs',
+				'is-rebirth',
+				'is-fading',
+			];
+
+			const runBootSequence = (overlay, bootStage, snapshots) => {
+				const l1 = document.getElementById('crimson-ritual-l1');
+				const l2 = document.getElementById('crimson-ritual-l2');
+				const l3 = document.getElementById('crimson-ritual-l3');
+				[l1, l2, l3].forEach((el) => el && el.classList.remove('is-visible'));
+				overlay.classList.remove(...TRANSIENT_OVERLAY_CLASSES);
+
+				// 减少动态偏好：温和无闪烁渐入 -> 展示横幅与 3 行日志 -> 切换主题
+				if (reduceMotion()) {
+					overlay.classList.add('is-blackout', 'is-dawn', 'is-booting', 'is-logs');
+					if (bootStage) bootStage.hidden = false;
+					[l1, l2, l3].forEach((el) => el && el.classList.add('is-visible'));
+					activateCrimsonTheme();
+					restoreDevouredDom(snapshots);
+					window.setTimeout(() => {
+						overlay.hidden = true;
+						overlay.classList.remove(...TRANSIENT_OVERLAY_CLASSES);
+						if (bootStage) bootStage.hidden = true;
+						ritualRunning = false;
+					}, 950);
+					return;
+				}
+
+				// 0.0s ~ 0.65s：死寂呼吸（绝对漆黑 + 硕大猩红光标闪烁）
+				overlay.classList.add('is-blackout', 'is-silence');
+				if (bootStage) bootStage.hidden = true;
+
+				// 0.65s ~ 1.95s：猩红破晓 & Boss 标题砸屏（地平线雾光 + 扫描冲击波 + 短暂故障错位）
+				window.setTimeout(() => {
+					overlay.classList.remove('is-silence');
+					overlay.classList.add('is-dawn', 'is-booting', 'is-glitch');
+					if (bootStage) bootStage.hidden = false;
+				}, 650);
+				window.setTimeout(() => {
+					overlay.classList.remove('is-glitch');
+				}, 1050);
+
+				// 1.95s ~ 3.2s：终端接管日志依次敲出
+				window.setTimeout(() => {
+					overlay.classList.add('is-logs');
+					if (l1) l1.classList.add('is-visible');
+				}, 1950);
+				window.setTimeout(() => {
+					if (l2) l2.classList.add('is-visible');
+				}, 2400);
+				window.setTimeout(() => {
+					if (l3) l3.classList.add('is-visible');
+					activateCrimsonTheme();
+					// 先恢复原始行内样式，并暂以扫描待机态隐蔽，等待 Act 4 逐块重构打印
+					restoreDevouredDom(snapshots);
+					snapshots.forEach((snap) => snap.el.classList.add('is-crimson-rebuild-wait'));
+				}, 2850);
+
+				// 3.2s ~ 3.85s：猩红光环冲击波扩张重生 + 淡出消散
+				window.setTimeout(() => {
+					overlay.classList.add('is-rebirth');
+				}, 3200);
+				window.setTimeout(() => {
+					overlay.classList.add('is-fading');
+				}, 3380);
+				// 3.72s：待覆盖层基本消散、数字雨背景清晰显露后，正式启动 Act 4 数字重构页面
+				window.setTimeout(() => {
+					runDigitalRebuild(snapshots);
+				}, 3720);
+				window.setTimeout(() => {
+					overlay.hidden = true;
+					overlay.classList.remove(...TRANSIENT_OVERLAY_CLASSES);
+					if (bootStage) bootStage.hidden = true;
+					ritualRunning = false;
+				}, 3850);
+			};
+
+			const runDigitalRebuild = (snapshots) => {
+				if (!snapshots.length) return;
+				if (reduceMotion()) {
+					snapshots.forEach((snap) => snap.el.classList.remove('is-crimson-rebuild-wait'));
+					return;
+				}
+
+				const layer = document.createElement('div');
+				layer.id = 'pwie-rebuild-layer';
+				layer.className = 'pwie-rebuild-layer';
+				layer.setAttribute('aria-hidden', 'true');
+				document.body.appendChild(layer);
+
+				const makeBinaryLine = (len) => {
+					let out = '';
+					for (let i = 0; i < len; i += 1) {
+						out += Math.random() > 0.45 ? '1' : '0';
+						if ((i + 1) % 8 === 0 && i < len - 1) out += ' ';
+					}
+					return out;
+				};
+
+				const chips = [];
+				const flickerTimers = [];
+				const STAGGER_MS = 160;
+				const BUILD_MS = 920;
+				let visibleIdx = 0;
+
+				snapshots.forEach((snap) => {
+					const rect = snap.el.getBoundingClientRect();
+					// 视口外区块直接恢复可见，无需创建覆盖片
+					if (rect.bottom <= 0 || rect.top >= window.innerHeight) {
+						snap.el.classList.remove('is-crimson-rebuild-wait');
+						return;
+					}
+
+					const myIdx = visibleIdx;
+					visibleIdx += 1;
+
+					const chip = document.createElement('div');
+					chip.className = 'crimson-rebuild-chip';
+					chip.style.top = `${rect.top}px`;
+					chip.style.left = `${rect.left}px`;
+					chip.style.width = `${rect.width}px`;
+					chip.style.height = `${rect.height}px`;
+
+					const label = document.createElement('span');
+					label.className = 'crimson-rebuild-label';
+					label.textContent = `>_ BUILD // ${String(myIdx + 1).padStart(2, '0')}`;
+
+					// 激光扫描前沿：紧跟 ~36px 动态解扰二进制数字带
+					const beamWrap = document.createElement('div');
+					beamWrap.className = 'crimson-rebuild-beam-wrap';
+
+					const beam = document.createElement('div');
+					beam.className = 'crimson-rebuild-beam';
+
+					const band = document.createElement('div');
+					band.className = 'crimson-rebuild-band';
+					const bandChars = Math.min(56, Math.max(18, Math.floor(rect.width / 8.5)));
+					const makeBandText = () =>
+						`${makeBinaryLine(bandChars)}\n${makeBinaryLine(bandChars)}`;
+					band.textContent = makeBandText();
+
+					beamWrap.appendChild(beam);
+					beamWrap.appendChild(band);
+					chip.appendChild(label);
+					chip.appendChild(beamWrap);
+					layer.appendChild(chip);
+					chips.push(chip);
+
+					window.setTimeout(() => {
+						snap.el.classList.remove('is-crimson-rebuild-wait');
+						snap.el.classList.add('is-crimson-rebuilding');
+						chip.classList.add('is-scanning');
+
+						const timer = window.setInterval(() => {
+							band.textContent = makeBandText();
+							band.style.color = Math.random() < 0.22 ? '#7ce8ff' : '#ff5b6c';
+						}, 64);
+						flickerTimers.push(timer);
+
+						window.setTimeout(() => {
+							window.clearInterval(timer);
+							chip.classList.add('is-done');
+						}, BUILD_MS - 60);
+
+						window.setTimeout(() => {
+							snap.el.classList.remove('is-crimson-rebuilding');
+							chip.remove();
+						}, BUILD_MS + 180);
+					}, myIdx * STAGGER_MS);
+				});
+
+				// 兜底彻底清理所有临时节点、定时器与类名
+				const totalCleanupMs = Math.max(1800, visibleIdx * STAGGER_MS + BUILD_MS + 300);
+				window.setTimeout(() => {
+					flickerTimers.forEach((t) => window.clearInterval(t));
+					snapshots.forEach((snap) => {
+						snap.el.classList.remove('is-crimson-rebuild-wait', 'is-crimson-rebuilding');
+					});
+					chips.forEach((c) => c.remove());
+					if (layer.parentNode) layer.parentNode.removeChild(layer);
+				}, totalCleanupMs);
+			};
+
+			window.__triggerPwieDevourUnlock = () => {
+				if (ritualRunning) return false;
+				const store = readFragmentsStore();
+				const hasAll = REQUIRED_RELICS.every((id) => store.collected.includes(id));
+				const alreadyUnlocked = localStorage.getItem('schema_crimson_unlocked') === '1';
+				if (!hasAll && !alreadyUnlocked) return false;
+
+				const overlay = document.getElementById('schema-crimson-ritual-overlay');
+				const canvas = document.getElementById('pwie-devour-canvas');
+				const bootStage = document.getElementById('pwie-boot-stage');
+				if (!overlay || !(canvas instanceof HTMLCanvasElement)) {
+					activateCrimsonTheme();
+					return true;
+				}
+
+				ritualRunning = true;
+				const snapshots = [];
+				const domTargets = Array.from(
+					document.querySelectorAll('header, main .page-header, main .schema-panel, footer'),
+				);
+				domTargets.forEach((el) => {
+					if (!(el instanceof HTMLElement)) return;
+					snapshots.push({
+						el,
+						transform: el.style.transform,
+						opacity: el.style.opacity,
+						transition: el.style.transition,
+						transformOrigin: el.style.transformOrigin,
+					});
+				});
+
+				if (bootStage) bootStage.hidden = true;
+				overlay.classList.remove(...TRANSIENT_OVERLAY_CLASSES);
+				overlay.hidden = false;
+
+				// 减少动态偏好：跳过吞噬动画，直接温和切入深红终端
+				if (reduceMotion()) {
+					runBootSequence(overlay, bootStage, snapshots);
+					return true;
+				}
+
+				const ctx = canvas.getContext('2d');
+				const vw = window.innerWidth;
+				const vh = window.innerHeight;
+				const dpr = Math.min(window.devicePixelRatio || 1, 2);
+				canvas.width = Math.round(vw * dpr);
+				canvas.height = Math.round(vh * dpr);
+				if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+				const bites = [];
+				const shards = [];
+				const words = [];
+				const CHOMP_WORDS = ['BUFFET', 'FEAST', 'CHOMP', 'DEVOURING_DOM', '盛筵吞噬'];
+				const SHARD_COLORS = ['#ffd166', '#f472b6', '#2dd4bf', '#ff2e43', '#ffe7a3'];
+				const diag = Math.hypot(vw, vh);
+
+				// 三段渐进吞噬轨迹：阶段 A 试探啃咬 -> 阶段 B 狂宴加速 -> 阶段 C 凝视蓄力 + 吞天终咬
+				const waypoints = [
+					// 阶段 A (0.0s ~ 1.4s)：先咬下 3 口边角，看清带红焦痕锯齿黑洞
+					{ x: vw * 0.16, y: vh * 0.24, r: 68, shake: 8 },
+					{ x: vw * 0.84, y: vh * 0.22, r: 84, shake: 10 },
+					{ x: vw * 0.2, y: vh * 0.78, r: 96, shake: 11 },
+					// 阶段 B (1.4s ~ 4.0s)：狂宴加速，覆盖全屏并分批吸入真实 DOM
+					{ x: vw * 0.78, y: vh * 0.76, r: 118, shake: 12 },
+					{ x: vw * 0.48, y: vh * 0.18, r: 132, shake: 13 },
+					{ x: vw * 0.14, y: vh * 0.52, r: 146, shake: 14 },
+					{ x: vw * 0.86, y: vh * 0.48, r: 162, shake: 15 },
+					{ x: vw * 0.36, y: vh * 0.68, r: 178, shake: 16 },
+					{ x: vw * 0.64, y: vh * 0.32, r: 196, shake: 17 },
+					{ x: vw * 0.52, y: vh * 0.82, r: 214, shake: 18 },
+					{ x: vw * 0.32, y: vh * 0.28, r: 230, shake: 19 },
+					{ x: vw * 0.72, y: vh * 0.56, r: 248, shake: 20 },
+					{ x: vw * 0.5, y: vh * 0.5, r: 270, shake: 21 },
+					// 阶段 C (4.0s ~ 5.4s)：4.0~4.35s 中央蓄力凝视 -> 4.35s 终咬吞天
+					{ x: vw * 0.5, y: vh * 0.5, r: diag * 0.85, shake: 28 },
+				];
+				const biteTimes = [
+					0.48, 0.94, 1.38,
+					1.76, 2.08, 2.38, 2.66, 2.92, 3.16, 3.38, 3.58, 3.76, 3.92,
+					4.42,
+				];
+
+				let nextBiteIdx = 0;
+				let pwieX = vw / 2;
+				let pwieY = vh / 2;
+				let targetX = vw / 2;
+				let targetY = vh / 2;
+				let pwieR = 32;
+				let targetR = 64;
+				let mouthOpen = 0.2;
+				let shake = 0;
+				let lastDomStep = -1;
+				const startMs = performance.now();
+				const TOTAL_DEVOUR_MS = 5400;
+
+				const addJaggedBite = (x, y, r, sAmt, isFinal) => {
+					const pts = [];
+					const segs = isFinal ? 28 : 22;
+					for (let i = 0; i < segs; i += 1) {
+						const a = (Math.PI * 2 * i) / segs;
+						const tooth = i % 2 === 0 ? 1.08 + Math.random() * 0.08 : 0.87 + Math.random() * 0.08;
+						pts.push({ x: x + Math.cos(a) * r * tooth, y: y + Math.sin(a) * r * tooth });
+					}
+					bites.push({ x, y, r, pts });
+					shake = Math.max(shake, sAmt);
+
+					const burstCount = isFinal ? 46 : 20;
+					for (let i = 0; i < burstCount; i += 1) {
+						const a = Math.random() * Math.PI * 2;
+						const spd = (isFinal ? 180 : 100) + Math.random() * (isFinal ? 420 : 280);
+						const isPetal = i % 4 === 1 || i % 4 === 2;
+						shards.push({
+							x,
+							y,
+							vx: Math.cos(a) * spd,
+							vy: Math.sin(a) * spd,
+							size: isPetal ? 5 + Math.random() * 6 : 3 + Math.random() * 5,
+							rot: a,
+							vRot: (Math.random() - 0.5) * 9,
+							petal: isPetal,
+							color: SHARD_COLORS[i % SHARD_COLORS.length],
+							life: (isFinal ? 0.72 : 0.5) + Math.random() * 0.45,
+						});
+					}
+					if (!isFinal) {
+						words.push({
+							x: Math.max(96, Math.min(vw - 96, x + (Math.random() - 0.5) * 44)),
+							y: Math.max(54, Math.min(vh - 54, y - 16)),
+							text: CHOMP_WORDS[nextBiteIdx % CHOMP_WORDS.length],
+							life: 0.62,
+						});
+					}
+				};
+
+				const drawBuffetEntity = (c, x, y, r, open, chargeLevel) => {
+					const t = performance.now() * 0.006;
+					c.save();
+					c.translate(x, y);
+
+					// 阶段 C 凝视蓄力：脉冲金红光环
+					if (chargeLevel > 0) {
+						c.save();
+						c.strokeStyle = '#ff1e32';
+						c.globalAlpha = 0.45 + 0.4 * Math.sin(t * 9);
+						c.lineWidth = Math.max(2, r * 0.025);
+						c.beginPath();
+						c.arc(0, 0, r * (1.28 + chargeLevel * 0.4), 0, Math.PI * 2);
+						c.stroke();
+						c.strokeStyle = '#ffd166';
+						c.lineWidth = Math.max(1.5, r * 0.016);
+						c.beginPath();
+						c.arc(0, 0, r * (1.12 + chargeLevel * 0.25), 0, Math.PI * 2);
+						c.stroke();
+						c.restore();
+					}
+
+					// 鎏金丝线流光尾迹
+					for (let i = 0; i < 6; i += 1) {
+						const dir = i % 2 === 0 ? -1 : 1;
+						const wave = Math.sin(t * 2 + i * 1.15) * (r * 0.28);
+						c.strokeStyle = i % 3 === 0 ? '#ffe7a3' : '#ffb03a';
+						c.lineWidth = Math.max(1.8, r * 0.032);
+						c.globalAlpha = 0.82;
+						c.beginPath();
+						c.moveTo(dir * r * 0.55, -r * 0.12 + (i % 3) * (r * 0.16));
+						c.bezierCurveTo(
+							dir * r * 1.15,
+							wave - r * 0.25,
+							dir * r * 1.45,
+							wave + r * 0.2,
+							dir * r * 1.9,
+							r * 0.36 - (i % 3) * (r * 0.18),
+						);
+						c.stroke();
+					}
+					c.globalAlpha = 1;
+
+					// 华服暗红斗篷与尖耸高领轮廓
+					c.fillStyle = '#240308';
+					c.strokeStyle = '#ff2e43';
+					c.lineWidth = Math.max(2, r * 0.036);
+					c.beginPath();
+					c.moveTo(-r * 1.28, r * 0.85);
+					c.lineTo(-r * 1.05, -r * 0.38);
+					c.lineTo(-r * 0.62, -r * 1.02);
+					c.lineTo(-r * 0.25, -r * 0.55);
+					c.lineTo(0, -r * 0.72);
+					c.lineTo(r * 0.25, -r * 0.55);
+					c.lineTo(r * 0.62, -r * 1.02);
+					c.lineTo(r * 1.05, -r * 0.38);
+					c.lineTo(r * 1.28, r * 0.85);
+					c.quadraticCurveTo(0, r * 1.18, -r * 1.28, r * 0.85);
+					c.closePath();
+					c.fill();
+					c.stroke();
+
+					// 鎏金高领镶边
+					c.strokeStyle = '#ffd166';
+					c.lineWidth = Math.max(2.2, r * 0.042);
+					c.beginPath();
+					c.moveTo(-r * 1.02, -r * 0.36);
+					c.lineTo(-r * 0.62, -r * 1.0);
+					c.lineTo(-r * 0.25, -r * 0.54);
+					c.moveTo(r * 1.02, -r * 0.36);
+					c.lineTo(r * 0.62, -r * 1.0);
+					c.lineTo(r * 0.25, -r * 0.54);
+					c.stroke();
+
+					// 膨胀的暗红核心躯干
+					const grad = c.createRadialGradient(-r * 0.16, -r * 0.2, r * 0.08, 0, 0, r * 0.92);
+					grad.addColorStop(0, '#9e1024');
+					grad.addColorStop(0.65, '#470611');
+					grad.addColorStop(1, '#1a0206');
+					c.fillStyle = grad;
+					c.strokeStyle = '#ff4d5e';
+					c.lineWidth = Math.max(1.6, r * 0.032);
+					c.beginPath();
+					c.ellipse(0, 0, r * 0.86, r * 0.78, 0, 0, Math.PI * 2);
+					c.fill();
+					c.stroke();
+
+					// 环绕飞舞的粉绿花瓣残屑
+					for (let i = 0; i < 8; i += 1) {
+						const ang = t * (i % 2 === 0 ? 1.2 : -1.0) + (i * Math.PI) / 4;
+						const px = Math.cos(ang) * r * (1.14 + (i % 2) * 0.2);
+						const py = Math.sin(ang) * r * 0.82;
+						c.save();
+						c.translate(px, py);
+						c.rotate(ang);
+						c.fillStyle = i % 2 === 0 ? '#f472b6' : '#2dd4bf';
+						c.beginPath();
+						c.ellipse(0, 0, r * 0.12, r * 0.058, 0, 0, Math.PI * 2);
+						c.fill();
+						c.restore();
+					}
+
+					// 饕餮锯齿巨口
+					const mH = r * (0.28 + open * 0.44);
+					const mW = r * 0.74;
+					c.fillStyle = '#070204';
+					c.strokeStyle = '#ff2e43';
+					c.lineWidth = Math.max(1.5, r * 0.028);
+					c.beginPath();
+					c.ellipse(0, r * 0.18, mW, mH, 0, 0, Math.PI * 2);
+					c.fill();
+					c.stroke();
+
+					// 上排利牙
+					c.fillStyle = '#faf0f2';
+					const teeth = 7;
+					for (let i = 0; i < teeth; i += 1) {
+						const tx = -mW * 0.76 + (i / (teeth - 1)) * mW * 1.52;
+						c.beginPath();
+						c.moveTo(tx - r * 0.075, r * 0.18 - mH * 0.74);
+						c.lineTo(tx, r * 0.18 - mH * 0.18);
+						c.lineTo(tx + r * 0.075, r * 0.18 - mH * 0.74);
+						c.closePath();
+						c.fill();
+					}
+
+					// 发光猩红瞳孔（蓄力时放大并拉出刺目水平红芒）
+					const eyeBoost = 1 + chargeLevel * 0.48;
+					[-r * 0.34, r * 0.34].forEach((ex) => {
+						c.fillStyle = '#120306';
+						c.strokeStyle = '#ffd166';
+						c.lineWidth = Math.max(1.2, r * 0.022);
+						c.beginPath();
+						c.ellipse(ex, -r * 0.28, r * 0.17 * eyeBoost, r * 0.2 * eyeBoost, 0, 0, Math.PI * 2);
+						c.fill();
+						c.stroke();
+						c.fillStyle = '#ff1e32';
+						c.shadowColor = '#ff1e32';
+						c.shadowBlur = chargeLevel > 0 ? 32 : 16;
+						c.beginPath();
+						c.arc(ex, -r * 0.28, r * 0.082 * eyeBoost, 0, Math.PI * 2);
+						c.fill();
+						if (chargeLevel > 0) {
+							c.globalAlpha = 0.78 * chargeLevel;
+							c.fillRect(ex - r * 0.95, -r * 0.28 - 2.5, r * 1.9, 5);
+							c.globalAlpha = 1;
+						}
+						c.shadowBlur = 0;
+						c.fillStyle = '#fff1f3';
+						c.beginPath();
+						c.arc(ex, -r * 0.28, r * 0.03 * eyeBoost, 0, Math.PI * 2);
+						c.fill();
+					});
+
+					c.restore();
+				};
+
+				let lastFrame = startMs;
+				const tick = (now) => {
+					const elapsedSec = (now - startMs) / 1000;
+					const dt = Math.min(0.05, Math.max(0.001, (now - lastFrame) / 1000));
+					lastFrame = now;
+
+					// 触发咬痕
+					while (nextBiteIdx < biteTimes.length && elapsedSec >= biteTimes[nextBiteIdx]) {
+						const wp = waypoints[nextBiteIdx];
+						const isFinal = nextBiteIdx === waypoints.length - 1;
+						targetX = wp.x;
+						targetY = wp.y;
+						targetR = isFinal ? diag * 0.85 : Math.max(targetR, Math.min(wp.r * 0.78, 250));
+						addJaggedBite(wp.x, wp.y, wp.r, wp.shake, isFinal);
+						nextBiteIdx += 1;
+					}
+
+					// 阶段 C 凝视蓄力 (4.0s ~ 4.42s)：回到中央停顿，红瞳蓄力
+					let chargeLevel = 0;
+					if (elapsedSec >= 3.98 && elapsedSec < 4.42) {
+						targetX = vw / 2;
+						targetY = vh / 2;
+						chargeLevel = Math.min(1, (elapsedSec - 3.98) / 0.34);
+					}
+
+					// 平滑插值位移与体型膨胀
+					const lerpSpeed = elapsedSec >= 4.42 ? 12 : elapsedSec >= 1.4 ? 10 : 6.2;
+					pwieX += (targetX - pwieX) * Math.min(1, dt * lerpSpeed);
+					pwieY += (targetY - pwieY) * Math.min(1, dt * lerpSpeed);
+					const introScale = Math.min(1, elapsedSec / 0.42);
+					pwieR += (targetR * introScale - pwieR) * Math.min(1, dt * (elapsedSec >= 4.42 ? 9 : 6));
+
+					// 阶段 B (1.4s ~ 4.0s)：分批次将真实 DOM 区块吸入 BUFFET 巨口
+					if (elapsedSec >= 1.35) {
+						const domProgress = Math.min(1, (elapsedSec - 1.35) / 2.65);
+						const stepCount = Math.floor(domProgress * (snapshots.length + 1));
+						if (stepCount > lastDomStep) {
+							for (let i = 0; i < Math.min(stepCount, snapshots.length); i += 1) {
+								const el = snapshots[i].el;
+								const rect = el.getBoundingClientRect();
+								const dx = pwieX - (rect.left + rect.width / 2);
+								const dy = pwieY - (rect.top + rect.height / 2);
+								const rot = (i % 2 === 0 ? 1 : -1) * (14 + (i % 3) * 8);
+								el.style.transition =
+									'transform 520ms cubic-bezier(0.55, 0, 1, 0.45), opacity 460ms ease-in';
+								el.style.transformOrigin = 'center center';
+								el.style.transform = `translate(${dx * 0.72}px, ${dy * 0.72}px) scale(0.08) rotate(${rot}deg)`;
+								el.style.opacity = '0';
+							}
+							lastDomStep = stepCount;
+						}
+					}
+
+					if (elapsedSec >= 4.42) {
+						mouthOpen = 1.08;
+					} else if (chargeLevel > 0) {
+						mouthOpen = 0.14;
+					} else {
+						mouthOpen = 0.24 + 0.76 * Math.abs(Math.sin(now * 0.015));
+					}
+					if (shake > 0) shake = Math.max(0, shake - dt * 24);
+
+					if (ctx) {
+						ctx.clearRect(0, 0, vw, vh);
+						ctx.save();
+						if (shake > 0) {
+							ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+						}
+
+						// 绘制锯齿状纯黑咬痕圆洞与猩红焦痕边
+						for (let i = 0; i < bites.length; i += 1) {
+							const b = bites[i];
+							ctx.fillStyle = '#0b0709';
+							ctx.strokeStyle = '#ff1e32';
+							ctx.lineWidth = 2.4;
+							ctx.beginPath();
+							ctx.moveTo(b.pts[0].x, b.pts[0].y);
+							for (let j = 1; j < b.pts.length; j += 1) {
+								ctx.lineTo(b.pts[j].x, b.pts[j].y);
+							}
+							ctx.closePath();
+							ctx.fill();
+							ctx.stroke();
+						}
+
+						// 绘制飞溅碎屑、金线火花与花瓣
+						for (let i = shards.length - 1; i >= 0; i -= 1) {
+							const s = shards[i];
+							s.x += s.vx * dt;
+							s.y += s.vy * dt;
+							s.vx *= 0.94;
+							s.vy *= 0.94;
+							s.rot += s.vRot * dt;
+							s.life -= dt;
+							if (s.life <= 0) {
+								shards.splice(i, 1);
+								continue;
+							}
+							ctx.save();
+							ctx.globalAlpha = Math.max(0, s.life / 0.8);
+							ctx.translate(s.x, s.y);
+							ctx.rotate(s.rot);
+							ctx.fillStyle = s.color;
+							if (s.petal) {
+								ctx.beginPath();
+								ctx.ellipse(0, 0, s.size, s.size * 0.45, 0, 0, Math.PI * 2);
+								ctx.fill();
+							} else {
+								ctx.fillRect(-s.size / 2, -s.size / 2, s.size, s.size);
+							}
+							ctx.restore();
+						}
+
+						// 绘制醒目拟声/系统字
+						for (let i = words.length - 1; i >= 0; i -= 1) {
+							const w = words[i];
+							w.y -= dt * 30;
+							w.life -= dt;
+							if (w.life <= 0) {
+								words.splice(i, 1);
+								continue;
+							}
+							ctx.save();
+							ctx.globalAlpha = Math.max(0, w.life / 0.62);
+							ctx.font = '800 15px ui-monospace, monospace';
+							ctx.fillStyle = '#ff4d5e';
+							ctx.shadowColor = '#ff1e32';
+							ctx.shadowBlur = 10;
+							ctx.textAlign = 'center';
+							ctx.fillText(w.text, w.x, w.y);
+							ctx.restore();
+						}
+
+						// 绘制最终形态「自助餐（BUFFET）」巨影
+						if (elapsedSec < 5.15) {
+							drawBuffetEntity(ctx, pwieX, pwieY, Math.max(12, pwieR), mouthOpen, chargeLevel);
+						}
+
+						ctx.restore();
+					}
+
+					if (now - startMs < TOTAL_DEVOUR_MS) {
+						window.requestAnimationFrame(tick);
+					} else {
+						if (ctx) {
+							ctx.fillStyle = '#0b0709';
+							ctx.fillRect(0, 0, vw, vh);
+						}
+						runBootSequence(overlay, bootStage, snapshots);
+					}
+				};
+
+				window.requestAnimationFrame(tick);
+				return true;
+			};
+			window.__triggerCrimsonUnlock = window.__triggerPwieDevourUnlock;
 		}
 
 		const applySavedTheme = () => {
@@ -446,6 +1161,174 @@ import SearchModal from './SearchModal.astro';
 			});
 			window.addEventListener('schema:theme-changed', syncTermClock);
 			syncTermClock();
+		}
+
+		if (!window.__schemaCrimsonRainBound) {
+			window.__schemaCrimsonRainBound = true;
+
+			const CHARS = '0101011001/>:_+-#0453XLR';
+			const STEP_MS = 48;
+			let rainRaf = 0;
+			let lastStepMs = 0;
+			let cols = [];
+			let colWidth = 20;
+			let vw = 0;
+			let vh = 0;
+			let staticPainted = false;
+
+			const getCanvas = () => document.getElementById('crimson-matrix-rain');
+
+			const resizeRain = (canvas) => {
+				const dpr = Math.min(window.devicePixelRatio || 1, 2);
+				vw = window.innerWidth;
+				vh = window.innerHeight;
+				colWidth = vw < 720 ? 24 : 20;
+				canvas.width = Math.round(vw * dpr);
+				canvas.height = Math.round(vh * dpr);
+				const ctx = canvas.getContext('2d');
+				if (ctx) {
+					ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+					ctx.fillStyle = '#080507';
+					ctx.fillRect(0, 0, vw, vh);
+				}
+				const count = Math.ceil(vw / colWidth);
+				cols = Array.from({ length: count }, (_, i) => ({
+					x: i * colWidth + Math.floor(colWidth * 0.25),
+					y: Math.random() * (vh / 16) - Math.random() * 14,
+					speed: 0.42 + Math.random() * 0.62,
+					delay: Math.floor(Math.random() * 18),
+					prevChar: CHARS[Math.floor(Math.random() * CHARS.length)],
+					prevY: -20,
+				}));
+				staticPainted = false;
+			};
+
+			const drawStaticFrame = (canvas) => {
+				const ctx = canvas.getContext('2d');
+				if (!ctx) return;
+				ctx.fillStyle = '#080507';
+				ctx.fillRect(0, 0, vw, vh);
+				ctx.font = '14px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+				ctx.textBaseline = 'top';
+				for (let i = 0; i < cols.length; i += 1) {
+					const c = cols[i];
+					const rows = Math.floor(vh / 18);
+					for (let r = 0; r < rows; r += 3) {
+						if (Math.random() > 0.36) continue;
+						const ch = CHARS[Math.floor(Math.random() * CHARS.length)];
+						ctx.fillStyle = Math.random() < 0.05 ? 'rgba(124, 232, 255, 0.25)' : 'rgba(205, 36, 46, 0.24)';
+						ctx.fillText(ch, c.x, r * 18);
+					}
+				}
+				staticPainted = true;
+			};
+
+			const stepRain = (canvas) => {
+				const ctx = canvas.getContext('2d');
+				if (!ctx) return;
+				ctx.fillStyle = 'rgba(8, 5, 7, 0.14)';
+				ctx.fillRect(0, 0, vw, vh);
+				ctx.font = '14px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+				ctx.textBaseline = 'top';
+
+				const cellH = 16;
+				for (let i = 0; i < cols.length; i += 1) {
+					const c = cols[i];
+					if (c.delay > 0) {
+						c.delay -= 1;
+						continue;
+					}
+					// 先把上一帧领头字符压暗为暗血红尾迹
+					if (c.prevY >= -cellH && c.prevY < vh + cellH) {
+						ctx.fillStyle = 'rgba(205, 36, 46, 0.42)';
+						ctx.fillText(c.prevChar, c.x, c.prevY);
+					}
+					const drawY = Math.floor(c.y) * cellH;
+					const ch = CHARS[Math.floor(Math.random() * CHARS.length)];
+					if (drawY >= -cellH && drawY < vh + cellH) {
+						ctx.fillStyle = Math.random() < 0.06 ? '#7ce8ff' : '#ff4d57';
+						ctx.fillText(ch, c.x, drawY);
+						c.prevChar = ch;
+						c.prevY = drawY;
+					}
+					c.y += c.speed;
+					if (drawY > vh + cellH && Math.random() > 0.88) {
+						c.y = -Math.random() * 6;
+						c.speed = 0.42 + Math.random() * 0.62;
+						c.delay = Math.floor(Math.random() * 32);
+						c.prevY = -cellH * 2;
+					}
+				}
+			};
+
+			const stopRain = () => {
+				if (rainRaf) {
+					window.cancelAnimationFrame(rainRaf);
+					rainRaf = 0;
+				}
+			};
+
+			const loopRain = (now) => {
+				const canvas = getCanvas();
+				if (
+					!(canvas instanceof HTMLCanvasElement) ||
+					document.documentElement.dataset.theme !== 'crimson' ||
+					document.hidden ||
+					reduceMotion()
+				) {
+					stopRain();
+					return;
+				}
+				if (now - lastStepMs >= STEP_MS) {
+					stepRain(canvas);
+					lastStepMs = now;
+				}
+				rainRaf = window.requestAnimationFrame(loopRain);
+			};
+
+			const syncCrimsonRain = () => {
+				const canvas = getCanvas();
+				if (!(canvas instanceof HTMLCanvasElement)) {
+					stopRain();
+					return;
+				}
+				if (document.documentElement.dataset.theme !== 'crimson' || document.hidden) {
+					stopRain();
+					return;
+				}
+				if (!vw || !vh) resizeRain(canvas);
+				if (reduceMotion()) {
+					stopRain();
+					if (!staticPainted) drawStaticFrame(canvas);
+					return;
+				}
+				if (!rainRaf) {
+					lastStepMs = performance.now();
+					rainRaf = window.requestAnimationFrame(loopRain);
+				}
+			};
+
+			let resizeTimer = 0;
+			window.addEventListener('resize', () => {
+				const canvas = getCanvas();
+				if (!(canvas instanceof HTMLCanvasElement)) return;
+				if (resizeTimer) window.clearTimeout(resizeTimer);
+				resizeTimer = window.setTimeout(() => {
+					if (document.documentElement.dataset.theme === 'crimson') {
+						resizeRain(canvas);
+						syncCrimsonRain();
+					} else {
+						vw = 0;
+						vh = 0;
+					}
+				}, 150);
+			});
+
+			window.addEventListener('schema:theme-changed', syncCrimsonRain);
+			document.addEventListener('astro:after-swap', syncCrimsonRain);
+			document.addEventListener('astro:page-load', syncCrimsonRain);
+			document.addEventListener('visibilitychange', syncCrimsonRain);
+			syncCrimsonRain();
 		}
 
 		syncActiveNav();

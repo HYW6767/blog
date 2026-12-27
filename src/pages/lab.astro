@@ -234,6 +234,352 @@ import { SITE_TITLE } from '../consts';
 				letter-spacing: 0.1em;
 				color: var(--ink-muted);
 			}
+			/* ===== 六楼页首菱形标轻叩 4 下 & 暗号门 ===== */
+			.floor-kicker-btn {
+				display: inline-flex;
+				align-items: center;
+				gap: 0.45rem;
+				padding: 0.16rem 0.42rem;
+				margin-left: -0.42rem;
+				border: none;
+				background: transparent;
+				color: inherit;
+				font: inherit;
+				letter-spacing: inherit;
+				cursor: default;
+				transition: transform 140ms ease-out;
+			}
+			.floor-kicker-btn.is-knockable {
+				cursor: var(--cursor-pointer, pointer);
+			}
+			.floor-kicker-btn.is-knockable:hover .dot {
+				box-shadow: 0 0 10px rgba(255, 46, 67, 0.55);
+			}
+			@keyframes floorKickerRipple {
+				0% {
+					transform: rotate(45deg) scale(1);
+					box-shadow: 0 0 0 0 rgba(255, 46, 67, 0.65);
+				}
+				45% {
+					transform: rotate(45deg) scale(1.22);
+					box-shadow: 0 0 0 7px rgba(255, 46, 67, 0);
+				}
+				100% {
+					transform: rotate(45deg) scale(1);
+					box-shadow: 0 0 0 0 rgba(255, 46, 67, 0);
+				}
+			}
+			@keyframes floorKickerShake {
+				0%, 100% { transform: translateX(0); }
+				33% { transform: translateX(-2px); }
+				66% { transform: translateX(2px); }
+			}
+			.floor-kicker-btn.is-knocking {
+				animation: floorKickerShake 200ms steps(2);
+			}
+			.floor-kicker-btn.is-knocking .dot {
+				background-color: #ff2e43;
+				animation: floorKickerRipple 260ms ease-out;
+			}
+			.lab-knock-dots {
+				margin-left: 0.25rem;
+				font-family: var(--font-mono);
+				font-size: 0.72rem;
+				letter-spacing: 0.18em;
+				color: #ff4d5e;
+				pointer-events: none;
+			}
+			.sixth-door-modal {
+				position: fixed;
+				inset: 0;
+				z-index: 985;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				padding: 1.25rem;
+			}
+			.sixth-door-backdrop {
+				position: absolute;
+				inset: 0;
+				background: rgba(5, 3, 6, 0.78);
+				backdrop-filter: blur(5px);
+			}
+			.sixth-door-card {
+				position: relative;
+				z-index: 1;
+				width: min(440px, 100%);
+				padding: 1.5rem 1.65rem 1.6rem;
+				border: 1px solid #ff2e43;
+				background:
+					repeating-linear-gradient(
+						0deg,
+						transparent 0 2px,
+						rgba(255, 24, 44, 0.04) 2px 3px
+					),
+					#0e0609;
+				box-shadow: 0 20px 56px rgba(0, 0, 0, 0.65), 0 0 28px rgba(217, 11, 28, 0.28);
+				clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+				font-family: var(--font-mono);
+			}
+			.sixth-door-top {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 0.5rem;
+				padding-bottom: 0.6rem;
+				margin-bottom: 0.95rem;
+				border-bottom: 1px dashed rgba(255, 56, 76, 0.42);
+			}
+			.sixth-door-kicker {
+				font-size: 0.66rem;
+				letter-spacing: 0.14em;
+				color: #ffb03a;
+			}
+			.sixth-door-close {
+				padding: 0.14rem 0.46rem;
+				font-family: var(--font-mono);
+				font-size: 0.66rem;
+				border: 1px solid rgba(255, 56, 76, 0.42);
+				background: transparent;
+				color: #d4c7cb;
+				cursor: var(--cursor-pointer, pointer);
+			}
+			.sixth-door-quote {
+				margin: 0 0 1rem;
+				font-family: var(--font-serif);
+				font-size: 1.06rem;
+				color: #f6eef0;
+			}
+			.sixth-door-form {
+				display: flex;
+				gap: 0.55rem;
+			}
+			.sixth-door-input {
+				flex: 1;
+				min-width: 0;
+				padding: 0.52rem 0.72rem;
+				border: 1px solid rgba(255, 56, 76, 0.52);
+				background: #060204;
+				color: #f6eef0;
+				font-family: var(--font-mono);
+				font-size: 0.86rem;
+				outline: none;
+			}
+			.sixth-door-input:focus {
+				border-color: #ff4d5e;
+				box-shadow: 0 0 10px rgba(255, 30, 50, 0.28);
+			}
+			@keyframes doorShake {
+				0%, 100% { transform: translateX(0); }
+				25% { transform: translateX(-4px); }
+				50% { transform: translateX(4px); }
+				75% { transform: translateX(-2px); }
+			}
+			.sixth-door-input.is-error {
+				border-color: #ff1e32;
+				animation: doorShake 240ms steps(2);
+			}
+			.sixth-door-submit {
+				flex-shrink: 0;
+				padding: 0.52rem 0.88rem;
+				border: 1px solid #ff2e43;
+				background: #d90b1c;
+				color: #f6eef0;
+				font-family: var(--font-mono);
+				font-size: 0.78rem;
+				cursor: var(--cursor-pointer, pointer);
+			}
+			.sixth-door-submit:hover {
+				background: #ff1e32;
+			}
+			.sixth-door-error {
+				margin: 0.65rem 0 0;
+				font-family: var(--font-serif);
+				font-size: 0.84rem;
+				color: #ff7a88;
+			}
+			/* ===== 第一幕步骤 2：门缝暗影 & 唤出名字 Pwie ===== */
+			.pwie-name-stage {
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				gap: 0.72rem;
+				text-align: center;
+			}
+			.pwie-silhouette-wrap {
+				width: 112px;
+				height: 82px;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				border-radius: 6px;
+				background: radial-gradient(ellipse 68% 72% at 50% 54%, rgba(217, 11, 28, 0.24) 0%, rgba(10, 4, 7, 0.82) 72%);
+				border: 1px solid rgba(255, 46, 67, 0.34);
+				box-shadow: inset 0 0 22px rgba(255, 30, 50, 0.18);
+			}
+			@keyframes pwieAwakenPop {
+				0% { opacity: 0.35; transform: scale(0.76) translateY(8px); }
+				55% { opacity: 1; transform: scale(1.08) translateY(-5px); }
+				100% { opacity: 1; transform: scale(1) translateY(0); }
+			}
+			.pwie-avatar-wrap.is-awakened {
+				animation: pwieAwakenPop 420ms var(--ease-schema), pwieIdleBob 1.9s ease-in-out 420ms infinite;
+			}
+
+			/* ===== 第一幕步骤 3：Pwie 盛装换装 & 进化为最终形态「自助餐（BUFFET）」 ===== */
+			.sixth-door-kicker.is-evolving {
+				color: #ff2e43;
+				text-shadow: 0 0 10px rgba(255, 30, 50, 0.78);
+				animation: pwieKickerBlink 320ms steps(2) infinite;
+			}
+			@keyframes pwieKickerBlink {
+				0%, 100% { opacity: 1; }
+				50% { opacity: 0.42; }
+			}
+			.pwie-feed-stage {
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				gap: 0.78rem;
+				text-align: center;
+			}
+			@keyframes pwieIdleBob {
+				0%, 100% { transform: translateY(0) scale(var(--pwie-scale, 1)); }
+				50% { transform: translateY(-4px) scale(var(--pwie-scale, 1)); }
+			}
+			@keyframes pwieDressPulse {
+				0% { transform: scale(var(--pwie-scale, 1)); }
+				40% { transform: scale(calc(var(--pwie-scale, 1) * 1.15)) translateY(-5px); }
+				72% { transform: scale(calc(var(--pwie-scale, 1) * 0.96)); }
+				100% { transform: scale(var(--pwie-scale, 1)); }
+			}
+			@keyframes pwieEvolutionBurst {
+				0% { transform: scale(0.88); filter: drop-shadow(0 0 0 rgba(255, 176, 58, 0)); }
+				30% { transform: scale(1.22); filter: drop-shadow(0 0 28px rgba(255, 206, 92, 0.95)) drop-shadow(0 0 38px rgba(255, 30, 50, 0.9)); }
+				65% { transform: scale(1.06); filter: drop-shadow(0 0 22px rgba(255, 30, 50, 0.88)) drop-shadow(0 0 18px rgba(244, 114, 182, 0.65)); }
+				100% { transform: scale(1.1); filter: drop-shadow(0 0 20px rgba(255, 30, 50, 0.82)) drop-shadow(0 0 14px rgba(255, 176, 58, 0.52)); }
+			}
+			@keyframes pwieFrenzy {
+				0%, 100% { transform: translate(0, 0) scale(var(--pwie-scale, 1.1)); }
+				25% { transform: translate(-2px, 1px) scale(calc(var(--pwie-scale, 1.1) * 1.03)); }
+				50% { transform: translate(2px, -2px) scale(calc(var(--pwie-scale, 1.1) * 1.05)); }
+				75% { transform: translate(-1px, -1px) scale(calc(var(--pwie-scale, 1.1) * 1.02)); }
+			}
+			.pwie-avatar-wrap {
+				--pwie-scale: 1;
+				position: relative;
+				width: 146px;
+				height: 124px;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				animation: pwieIdleBob 1.9s ease-in-out infinite;
+				transition: filter 260ms ease-out;
+			}
+			.pwie-attire-gold,
+			.pwie-attire-shoes {
+				opacity: 0;
+				transform-origin: center center;
+				transition: opacity 280ms ease-out, transform 320ms var(--ease-schema);
+			}
+			.pwie-attire-gold {
+				transform: scale(0.92);
+			}
+			.pwie-attire-shoes {
+				transform: translateY(8px) scale(0.85);
+			}
+			.pwie-base-form {
+				transition: opacity 220ms ease-out, transform 280ms ease-out;
+				transform-origin: 70px 66px;
+			}
+			.pwie-buffet-form {
+				opacity: 0;
+				transform: scale(0.62);
+				transform-origin: 70px 64px;
+				transition: opacity 260ms ease-out, transform 360ms var(--ease-schema);
+			}
+			.pwie-avatar-wrap.is-wearing-gold {
+				--pwie-scale: 1.08;
+				filter: drop-shadow(0 0 14px rgba(255, 196, 68, 0.65)) drop-shadow(0 0 10px rgba(255, 30, 50, 0.36));
+			}
+			.pwie-avatar-wrap.is-wearing-gold .pwie-attire-gold {
+				opacity: 1;
+				transform: scale(1);
+			}
+			.pwie-avatar-wrap.is-dressing {
+				animation: pwieDressPulse 360ms var(--ease-schema);
+			}
+			.pwie-avatar-wrap.is-wearing-shoes .pwie-attire-shoes {
+				opacity: 1;
+				transform: translateY(0) scale(1);
+			}
+			.pwie-avatar-wrap.is-evolved {
+				--pwie-scale: 1.1;
+				animation: pwieEvolutionBurst 520ms ease-out forwards, pwieFrenzy 210ms steps(2) 520ms infinite;
+			}
+			.pwie-avatar-wrap.is-evolved .pwie-base-form {
+				opacity: 0;
+				transform: scale(1.25);
+			}
+			.pwie-avatar-wrap.is-evolved .pwie-buffet-form {
+				opacity: 1;
+				transform: scale(1);
+			}
+			.pwie-dialog-box {
+				font-family: var(--font-serif);
+				font-size: 0.9rem;
+				line-height: 1.62;
+				color: #f6eef0;
+				min-height: 3.3em;
+			}
+			.pwie-dialog-box p {
+				margin: 0;
+			}
+			.pwie-dialog-box p + p {
+				margin-top: 0.25rem;
+			}
+			.pwie-feed-actions {
+				width: 100%;
+				display: flex;
+				flex-direction: column;
+				gap: 0.5rem;
+			}
+			.pwie-offer-btn {
+				width: 100%;
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				gap: 0.45rem;
+				padding: 0.55rem 0.9rem;
+				font-family: var(--font-mono);
+				font-size: 0.78rem;
+				cursor: var(--cursor-pointer, pointer);
+				border: 1px solid rgba(217, 164, 65, 0.65);
+				background: rgba(217, 164, 65, 0.14);
+				color: #ffe2a4;
+				transition: border-color 150ms ease-out, background-color 150ms ease-out, opacity 150ms ease-out;
+			}
+			.pwie-offer-btn:hover:not(:disabled) {
+				background: rgba(217, 164, 65, 0.26);
+				border-color: #ffb03a;
+			}
+			.pwie-offer-btn--shoes {
+				border-color: rgba(224, 108, 168, 0.65);
+				background: rgba(244, 114, 182, 0.14);
+				color: #ffc8e3;
+			}
+			.pwie-offer-btn--shoes:hover:not(:disabled) {
+				background: rgba(244, 114, 182, 0.26);
+				border-color: #2dd4bf;
+			}
+			.pwie-offer-btn:disabled {
+				opacity: 0.36;
+				cursor: not-allowed;
+			}
+			.pwie-offer-btn.is-given {
+				opacity: 0.5;
+				border-style: dashed;
+			}
 			.lab-tip {
 				margin: 0;
 				font-size: 0.88rem;
@@ -582,9 +928,10 @@ import { SITE_TITLE } from '../consts';
 		<Header />
 		<main>
 			<div class="page-header">
-				<div class="schema-kicker">
+				<div class="schema-kicker floor-kicker-btn" id="lab-floor-kicker">
 					<span class="dot" aria-hidden="true"></span>
 					<span>SCHEMA // LAB · INTERACTIVE</span>
+					<span class="lab-knock-dots" id="lab-knock-dots" aria-hidden="true"></span>
 				</div>
 				<h1>实验室</h1>
 				<p>零依赖的原生 CSS + SVG 互动视觉实验台。</p>
@@ -731,6 +1078,156 @@ import { SITE_TITLE } from '../consts';
 				<span class="signal-lock-kicker">SIGNAL LOCKED // T-04-53</span>
 				<p class="signal-lock-text">花香馥郁，前方似乎出现了一个粉色的身影</p>
 				<span class="signal-lock-hint">点击任意处立即继续</span>
+			</div>
+		</div>
+
+		<div class="sixth-door-modal" id="lab-sixth-floor-door" role="dialog" aria-modal="true" hidden>
+			<div class="sixth-door-backdrop" data-door-close></div>
+			<div class="sixth-door-card">
+				<div class="sixth-door-top">
+					<span class="sixth-door-kicker" id="sixth-door-kicker">FLOOR 06 // X:0140 Y:0206 · KNOCK × 4</span>
+					<button type="button" class="sixth-door-close" data-door-close aria-label="关闭暗号门">ESC</button>
+				</div>
+				<p class="sixth-door-quote" id="sixth-door-quote">「……是谁在叩门？说出暗号。」</p>
+				<form class="sixth-door-form" id="sixth-door-form" autocomplete="off">
+					<input
+						type="text"
+						id="sixth-door-input"
+						class="sixth-door-input"
+						placeholder="mot de passe..."
+						spellcheck="false"
+					/>
+					<button type="submit" class="sixth-door-submit">确认</button>
+				</form>
+				<p class="sixth-door-error" id="sixth-door-error" hidden>「……不对。门后重归寂静。」</p>
+				<div class="pwie-name-stage" id="sixth-door-name-stage" hidden>
+					<div class="pwie-silhouette-wrap" aria-hidden="true">
+						<svg viewBox="0 0 110 80" width="96" height="70" fill="none">
+							<!-- 暗红门缝光柱 -->
+							<rect x="44" y="0" width="22" height="80" fill="rgba(255, 46, 67, 0.14)" />
+							<!-- 半隐在门缝后的 Pwie 幼体剪影 -->
+							<path d="M36 44C26 42 26 58 34 64" stroke="rgba(217, 11, 28, 0.45)" stroke-width="2" stroke-linecap="round" />
+							<path d="M74 44C84 42 84 58 76 64" stroke="rgba(217, 11, 28, 0.45)" stroke-width="2" stroke-linecap="round" />
+							<ellipse cx="55" cy="48" rx="22" ry="19" fill="rgba(24, 6, 10, 0.88)" stroke="rgba(255, 77, 94, 0.42)" stroke-width="1.4" />
+							<path d="M55 29L45 22L47 30Z" fill="rgba(24, 6, 10, 0.88)" stroke="rgba(255, 77, 94, 0.35)" stroke-width="1" />
+							<path d="M55 29L65 22L63 30Z" fill="rgba(24, 6, 10, 0.88)" stroke="rgba(255, 77, 94, 0.35)" stroke-width="1" />
+							<circle cx="47" cy="45" r="2.2" fill="#ff2e43" opacity="0.82" />
+							<circle cx="63" cy="45" r="2.2" fill="#ff2e43" opacity="0.82" />
+						</svg>
+					</div>
+					<div class="pwie-dialog-box">
+						<p>「……你对上了推石者的暗号。可躲在门后的我，还不敢出来……」</p>
+						<p>「如果你真的记得上一轮循环——请唤出我的名字。」</p>
+					</div>
+					<form class="sixth-door-form" id="sixth-door-name-form" autocomplete="off">
+						<input
+							type="text"
+							id="sixth-door-name-input"
+							class="sixth-door-input"
+							placeholder="唤出它的名字..."
+							spellcheck="false"
+						/>
+						<button type="submit" class="sixth-door-submit">呼唤</button>
+					</form>
+					<p class="sixth-door-error" id="sixth-door-name-error" hidden>「……不对，那不是我的名字。再去听听档案里的低语吧。」</p>
+				</div>
+				<div class="pwie-feed-stage" id="sixth-door-open" hidden>
+					<div class="pwie-avatar-wrap" id="pwie-avatar-wrap" aria-hidden="true">
+						<svg viewBox="0 0 140 120" width="136" height="116" fill="none">
+							<!-- 幼体初始形态 -->
+							<g class="pwie-base-form">
+								<!-- 赤红丝茧残丝与红黑丝带 -->
+								<path d="M36 58C20 54 18 76 30 84" stroke="#d90b1c" stroke-width="2.6" stroke-linecap="round" />
+								<path d="M104 58C120 54 122 76 110 84" stroke="#d90b1c" stroke-width="2.6" stroke-linecap="round" />
+								<path d="M44 80C54 90 38 98 28 94" stroke="#ff4d5e" stroke-width="1.6" opacity="0.85" />
+								<path d="M96 80C86 90 102 98 112 94" stroke="#ff4d5e" stroke-width="1.6" opacity="0.85" />
+								<!-- 圆润幼体躯干（白里透红） -->
+								<ellipse cx="70" cy="64" rx="31" ry="27" fill="#fae5e8" stroke="#d90b1c" stroke-width="1.8" />
+								<ellipse cx="70" cy="72" rx="22" ry="15" fill="#f5c6ce" opacity="0.55" />
+								<!-- 顶部丝带蝴蝶结 -->
+								<path d="M70 38L55 28L58 40Z" fill="#18080c" stroke="#ff4d5e" stroke-width="1.2" />
+								<path d="M70 38L85 28L82 40Z" fill="#d90b1c" stroke="#ff4d5e" stroke-width="1.2" />
+								<circle cx="70" cy="37" r="3.4" fill="#ffb03a" />
+								<!-- 奇异期待感的猩红瞳孔 -->
+								<ellipse cx="58" cy="60" rx="5.2" ry="6.2" fill="#1b060a" />
+								<ellipse cx="82" cy="60" rx="5.2" ry="6.2" fill="#1b060a" />
+								<circle class="pwie-eye-pupil" cx="58.5" cy="59.5" r="2.6" fill="#ff4d5e" />
+								<circle class="pwie-eye-pupil" cx="81.5" cy="59.5" r="2.6" fill="#ff4d5e" />
+								<!-- 微张小口 -->
+								<path d="M62 73Q70 80 78 73" stroke="#7a101d" stroke-width="2" stroke-linecap="round" fill="rgba(42, 5, 11, 0.35)" />
+							</g>
+
+							<!-- 装扮层 1：鎏金织纹披肩与流光丝带 -->
+							<g class="pwie-attire-gold">
+								<path d="M36 62C46 78 58 84 70 84C82 84 94 78 104 62L108 74C96 90 82 95 70 95C58 95 44 90 32 74Z" fill="rgba(245, 197, 66, 0.24)" stroke="#ffd166" stroke-width="2" stroke-linejoin="round" />
+								<path d="M22 48C32 34 50 40 46 60C42 74 28 84 18 76" stroke="#ffcf5c" stroke-width="2.1" stroke-linecap="round" />
+								<path d="M118 48C108 34 90 40 94 60C98 74 112 84 122 76" stroke="#ffcf5c" stroke-width="2.1" stroke-linecap="round" />
+								<path d="M40 70L48 64L56 72L64 65L70 73L76 65L84 72L92 64L100 70" stroke="#ffe7a3" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.92" />
+								<circle cx="70" cy="84" r="3.6" fill="#ffe7a3" stroke="#b87d14" stroke-width="1.2" />
+							</g>
+
+							<!-- 装扮层 2：粉花绿叶花鞋 -->
+							<g class="pwie-attire-shoes">
+								<!-- 左花鞋 -->
+								<path d="M45 93C42 100 46 105 58 104C64 103 66 98 62 93Z" fill="#ffd9ea" stroke="#e06ca8" stroke-width="1.6" />
+								<path d="M43 97L37 94L40 100Z" fill="#2dd4bf" />
+								<circle cx="51" cy="96" r="2.6" fill="#f472b6" />
+								<circle cx="55" cy="94" r="2.2" fill="#ffe3ef" />
+								<!-- 右花鞋 -->
+								<path d="M95 93C98 100 94 105 82 104C76 103 74 98 78 93Z" fill="#ffd9ea" stroke="#e06ca8" stroke-width="1.6" />
+								<path d="M97 97L103 94L100 100Z" fill="#2dd4bf" />
+								<circle cx="89" cy="96" r="2.6" fill="#f472b6" />
+								<circle cx="85" cy="94" r="2.2" fill="#ffe3ef" />
+							</g>
+
+							<!-- 最终形态：自助餐（BUFFET） -->
+							<g class="pwie-buffet-form">
+								<!-- 金线光晕背环 -->
+								<circle cx="70" cy="58" r="46" stroke="#ffcf5c" stroke-width="1.4" stroke-dasharray="6 4" opacity="0.88" />
+								<path d="M16 42C28 20 50 14 70 16C90 14 112 20 124 42" stroke="#ffe399" stroke-width="1.6" opacity="0.78" />
+								<!-- 暗红高定华服斗篷与尖耸高领 -->
+								<path d="M14 96L26 42L44 26L56 48L70 36L84 48L96 26L114 42L126 96C106 108 34 108 14 96Z" fill="#2a040a" stroke="#ff2e43" stroke-width="2" stroke-linejoin="round" />
+								<path d="M26 42L44 26L56 48M114 42L96 26L84 48" stroke="#ffd166" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+								<!-- 内部礼服躯干 -->
+								<path d="M40 94L48 44L70 34L92 44L100 94Z" fill="#4f0814" stroke="#ff4d5e" stroke-width="1.5" />
+								<!-- 盛放粉绿花饰领结与裙边 -->
+								<path d="M26 90L18 82L29 80Z" fill="#2dd4bf" />
+								<path d="M114 90L122 82L111 80Z" fill="#2dd4bf" />
+								<circle cx="34" cy="84" r="5" fill="#f472b6" stroke="#ffe3ef" stroke-width="1.2" />
+								<circle cx="106" cy="84" r="5" fill="#f472b6" stroke="#ffe3ef" stroke-width="1.2" />
+								<path d="M62 42L70 34L78 42L70 50Z" fill="#ffb03a" stroke="#fff1cc" stroke-width="1.2" />
+								<circle cx="52" cy="96" r="4.2" fill="#f472b6" />
+								<circle cx="88" cy="96" r="4.2" fill="#f472b6" />
+								<path d="M58 99L63 94L66 101Z" fill="#2dd4bf" />
+								<path d="M82 99L77 94L74 101Z" fill="#2dd4bf" />
+								<!-- 睁开的猩红瞳孔 -->
+								<ellipse cx="55" cy="54" rx="7.2" ry="8" fill="#0e0204" stroke="#ffd166" stroke-width="1.2" />
+								<ellipse cx="85" cy="54" rx="7.2" ry="8" fill="#0e0204" stroke="#ffd166" stroke-width="1.2" />
+								<circle cx="55" cy="54" r="3.4" fill="#ff1e32" />
+								<circle cx="85" cy="54" r="3.4" fill="#ff1e32" />
+								<circle cx="55" cy="54" r="1.4" fill="#fff0f2" />
+								<circle cx="85" cy="54" r="1.4" fill="#fff0f2" />
+								<!-- 诡谲饕餮巨口 -->
+								<path d="M40 72Q70 60 100 72Q96 92 70 92Q44 92 40 72Z" fill="#060103" stroke="#ff2e43" stroke-width="1.8" />
+								<path d="M46 72L52 80L58 70L64 81L70 68L76 81L82 70L88 80L94 72" stroke="#faf0f2" stroke-width="2" stroke-linejoin="miter" fill="none" />
+							</g>
+						</svg>
+					</div>
+					<div class="pwie-dialog-box" id="pwie-dialog-box">
+						<p>「你真的记得我！我就是 Pwie！」</p>
+						<p>「盛宴即将开场，可我还缺一身像样的行头。你带着耀眼的金线与那双漂亮的花鞋吧？能替我装点上吗？」</p>
+					</div>
+					<div class="pwie-feed-actions" id="pwie-feed-actions">
+						<button type="button" class="pwie-offer-btn" id="pwie-offer-gold">
+							<FragmentIcon name="golden-thread" size={16} />
+							<span>为它披上「金线」</span>
+						</button>
+						<button type="button" class="pwie-offer-btn pwie-offer-btn--shoes" id="pwie-offer-shoes" disabled>
+							<FragmentIcon name="floral-shoes" size={16} />
+							<span>为它穿上「花鞋」</span>
+						</button>
+					</div>
+				</div>
 			</div>
 		</div>
 
@@ -1323,27 +1820,363 @@ import { SITE_TITLE } from '../consts';
 					const onPlus = () => onStep(1);
 					const onModalClick = () => finishLockTransition();
 
+					// ===== 六楼页首菱形标轻叩 4 下 + 暗号门 =====
+					const REQUIRED_RELICS = ['golden-thread', 'floral-shoes', 'residue-log'];
+					const hasKnockAccess = () => {
+						try {
+							if (localStorage.getItem('schema_crimson_unlocked') === '1') return true;
+						} catch (_) {}
+						return Boolean(
+							window.__schemaFragments &&
+								REQUIRED_RELICS.every((id) => window.__schemaFragments.has(id)),
+						);
+					};
+
+					const floorKicker = document.getElementById('lab-floor-kicker');
+					const knockDotsEl = document.getElementById('lab-knock-dots');
+					const doorModal = document.getElementById('lab-sixth-floor-door');
+					const doorKicker = document.getElementById('sixth-door-kicker');
+					const doorForm = document.getElementById('sixth-door-form');
+					const doorInput = document.getElementById('sixth-door-input');
+					const doorError = document.getElementById('sixth-door-error');
+					const doorNameStage = document.getElementById('sixth-door-name-stage');
+					const doorNameForm = document.getElementById('sixth-door-name-form');
+					const doorNameInput = document.getElementById('sixth-door-name-input');
+					const doorNameError = document.getElementById('sixth-door-name-error');
+					const doorOpen = document.getElementById('sixth-door-open');
+					const doorQuote = document.getElementById('sixth-door-quote');
+					const pwieAvatar = document.getElementById('pwie-avatar-wrap');
+					const pwieDialog = document.getElementById('pwie-dialog-box');
+					const pwieOfferGold = document.getElementById('pwie-offer-gold');
+					const pwieOfferShoes = document.getElementById('pwie-offer-shoes');
+					const DEFAULT_DOOR_KICKER = 'FLOOR 06 // X:0140 Y:0206 · KNOCK × 4';
+					let pwieDressStep = 0;
+					let knockCount = 0;
+					let knockResetTimer = 0;
+					let doorUnlockTimer = 0;
+
+					const syncKnockableUi = () => {
+						if (floorKicker) {
+							floorKicker.classList.toggle('is-knockable', hasKnockAccess());
+						}
+					};
+					syncKnockableUi();
+
+					const resetSixthDoorSteps = () => {
+						if (doorKicker) {
+							doorKicker.textContent = DEFAULT_DOOR_KICKER;
+							doorKicker.classList.remove('is-evolving');
+						}
+						if (doorQuote) doorQuote.hidden = false;
+						if (doorForm) doorForm.hidden = false;
+						if (doorError) doorError.hidden = true;
+						if (doorNameStage) doorNameStage.hidden = true;
+						if (doorNameError) doorNameError.hidden = true;
+						if (doorOpen) doorOpen.hidden = true;
+						if (doorInput instanceof HTMLInputElement) {
+							doorInput.value = '';
+							doorInput.classList.remove('is-error');
+						}
+						if (doorNameInput instanceof HTMLInputElement) {
+							doorNameInput.value = '';
+							doorNameInput.classList.remove('is-error');
+						}
+						pwieDressStep = 0;
+						if (pwieAvatar) {
+							pwieAvatar.classList.remove(
+								'is-awakened',
+								'is-wearing-gold',
+								'is-wearing-shoes',
+								'is-dressing',
+								'is-evolved',
+							);
+						}
+						if (pwieDialog) {
+							pwieDialog.innerHTML =
+								'<p>「你真的记得我！我就是 Pwie！」</p><p>「盛宴即将开场，可我还缺一身像样的行头。你带着耀眼的金线与那双漂亮的花鞋吧？能替我装点上吗？」</p>';
+						}
+						if (pwieOfferGold instanceof HTMLButtonElement) {
+							pwieOfferGold.disabled = false;
+							pwieOfferGold.classList.remove('is-given');
+						}
+						if (pwieOfferShoes instanceof HTMLButtonElement) {
+							pwieOfferShoes.disabled = true;
+							pwieOfferShoes.classList.remove('is-given');
+						}
+					};
+
+					const openSixthDoor = () => {
+						if (!doorModal || !(doorInput instanceof HTMLInputElement)) return;
+						resetSixthDoorSteps();
+						doorModal.hidden = false;
+						window.setTimeout(() => doorInput.focus(), 40);
+					};
+
+					const closeSixthDoor = () => {
+						if (doorUnlockTimer) {
+							window.clearTimeout(doorUnlockTimer);
+							doorUnlockTimer = 0;
+						}
+						if (doorModal) doorModal.hidden = true;
+						resetSixthDoorSteps();
+					};
+
+					const onKickerClick = () => {
+						if (!floorKicker || !hasKnockAccess()) return;
+						knockCount += 1;
+						if (knockResetTimer) window.clearTimeout(knockResetTimer);
+						knockResetTimer = window.setTimeout(() => {
+							knockCount = 0;
+							if (knockDotsEl) knockDotsEl.textContent = '';
+							knockResetTimer = 0;
+						}, 4500);
+
+						floorKicker.classList.remove('is-knocking');
+						void floorKicker.offsetWidth;
+						floorKicker.classList.add('is-knocking');
+
+						if (knockCount < 4) {
+							if (knockDotsEl) knockDotsEl.textContent = Array(knockCount).fill('·').join(' ');
+						} else {
+							knockCount = 0;
+							if (knockResetTimer) {
+								window.clearTimeout(knockResetTimer);
+								knockResetTimer = 0;
+							}
+							if (knockDotsEl) knockDotsEl.textContent = '';
+							openSixthDoor();
+						}
+					};
+
+					const onDoorSubmit = (e) => {
+						e.preventDefault();
+						if (!(doorInput instanceof HTMLInputElement)) return;
+						const valStr = doorInput.value.trim().toLowerCase();
+						if (valStr === 'sisyphe' || valStr === 'sisyphus') {
+							if (doorKicker) doorKicker.textContent = 'FLOOR 06 // DOOR AJAR · CALL ITS NAME';
+							if (doorQuote) doorQuote.hidden = true;
+							if (doorForm) doorForm.hidden = true;
+							if (doorError) doorError.hidden = true;
+							if (doorNameStage) doorNameStage.hidden = false;
+							if (doorNameError) doorNameError.hidden = true;
+							if (doorNameInput instanceof HTMLInputElement) {
+								doorNameInput.value = '';
+								doorNameInput.classList.remove('is-error');
+								window.setTimeout(() => doorNameInput.focus(), 40);
+							}
+						} else {
+							if (doorError) doorError.hidden = false;
+							doorInput.classList.remove('is-error');
+							void doorInput.offsetWidth;
+							doorInput.classList.add('is-error');
+						}
+					};
+
+					const onDoorNameSubmit = (e) => {
+						e.preventDefault();
+						if (!(doorNameInput instanceof HTMLInputElement)) return;
+						const valStr = doorNameInput.value.trim().toLowerCase();
+						if (valStr === 'pwie') {
+							if (doorKicker) doorKicker.textContent = 'FLOOR 06 // ENTITY: PWIE';
+							if (doorNameStage) doorNameStage.hidden = true;
+							if (doorNameError) doorNameError.hidden = true;
+							if (doorOpen) doorOpen.hidden = false;
+							if (pwieAvatar) {
+								pwieAvatar.classList.remove('is-awakened');
+								void pwieAvatar.offsetWidth;
+								pwieAvatar.classList.add('is-awakened');
+							}
+						} else {
+							if (doorNameError) doorNameError.hidden = false;
+							doorNameInput.classList.remove('is-error');
+							void doorNameInput.offsetWidth;
+							doorNameInput.classList.add('is-error');
+						}
+					};
+
+					const onOfferGold = () => {
+						if (pwieDressStep !== 0) return;
+						pwieDressStep = 1;
+						if (pwieOfferGold instanceof HTMLButtonElement) {
+							pwieOfferGold.disabled = true;
+							pwieOfferGold.classList.add('is-given');
+						}
+						if (pwieOfferShoes instanceof HTMLButtonElement) {
+							pwieOfferShoes.disabled = false;
+						}
+						if (pwieAvatar) {
+							pwieAvatar.classList.add('is-wearing-gold', 'is-dressing');
+							window.setTimeout(() => pwieAvatar.classList.remove('is-dressing'), 370);
+						}
+						if (pwieDialog) {
+							pwieDialog.innerHTML = '<p>「真耀眼……金线织就的礼服再合适不过了。接下来，只差那双花鞋……」</p>';
+						}
+					};
+
+					const onOfferShoes = () => {
+						if (pwieDressStep !== 1) return;
+						pwieDressStep = 2;
+						if (pwieOfferShoes instanceof HTMLButtonElement) {
+							pwieOfferShoes.disabled = true;
+							pwieOfferShoes.classList.add('is-given');
+						}
+						if (doorKicker) {
+							doorKicker.textContent = 'EVOLUTION // PWIE ➔ BUFFET（自助餐）';
+							doorKicker.classList.add('is-evolving');
+						}
+						if (pwieAvatar) {
+							pwieAvatar.classList.add('is-wearing-shoes', 'is-evolved');
+						}
+						if (pwieDialog) {
+							pwieDialog.innerHTML =
+								'<p>「盛装已毕——最终形态【自助餐】降临！现在，这片网页的一切都将成为我的盛宴！！」</p>';
+						}
+						if (doorUnlockTimer) window.clearTimeout(doorUnlockTimer);
+						doorUnlockTimer = window.setTimeout(() => {
+							closeSixthDoor();
+							if (window.__triggerPwieDevourUnlock) {
+								window.__triggerPwieDevourUnlock();
+							}
+						}, 1850);
+					};
+
+					const onDoorClick = (e) => {
+						if (e.target instanceof Element && e.target.closest('[data-door-close]')) {
+							closeSixthDoor();
+						}
+					};
+
+					const onDoorKeyDown = (e) => {
+						if (e.key === 'Escape' && doorModal && !doorModal.hidden) {
+							e.preventDefault();
+							closeSixthDoor();
+						}
+					};
+
+					// ===== CAD 坐标 X:0140 Y:0206 (±36px) 锁定与轻叩 4 下 =====
+					const TARGET_X = 140;
+					const TARGET_Y = 206;
+					const TARGET_TOL = 36;
+					let coordKnockCount = 0;
+					let coordKnockResetTimer = 0;
+
+					const setHudLocked = (locked) => {
+						const hud = document.getElementById('blueprint-coord-hud');
+						if (hud) hud.classList.toggle('is-target-locked', locked);
+					};
+
+					const inCoordTarget = (e) => {
+						const x = Math.round(e.clientX);
+						const y = Math.round(e.clientY + window.scrollY);
+						return Math.abs(x - TARGET_X) <= TARGET_TOL && Math.abs(y - TARGET_Y) <= TARGET_TOL;
+					};
+
+					const spawnCoordRipple = (cx, cy, count, isFinal) => {
+						const ring = document.createElement('span');
+						ring.className = `coord-knock-ripple${isFinal ? ' is-final' : ''}`;
+						ring.style.left = `${cx}px`;
+						ring.style.top = `${cy}px`;
+						document.body.appendChild(ring);
+						window.setTimeout(() => ring.remove(), 700);
+
+						if (!isFinal) {
+							const dots = document.createElement('span');
+							dots.className = 'coord-knock-dots';
+							dots.style.left = `${cx}px`;
+							dots.style.top = `${cy}px`;
+							dots.textContent = Array(count).fill('·').join(' ');
+							document.body.appendChild(dots);
+							window.setTimeout(() => dots.remove(), 700);
+						}
+					};
+
+					const onCoordPointerMove = (e) => {
+						if (!hasKnockAccess() || (doorModal && !doorModal.hidden)) {
+							setHudLocked(false);
+							return;
+						}
+						setHudLocked(inCoordTarget(e));
+					};
+
+					const onCoordPointerDown = (e) => {
+						if (!hasKnockAccess() || (doorModal && !doorModal.hidden)) return;
+						const target = e.target;
+						if (
+							target instanceof Element &&
+							target.closest(
+								'#lab-sixth-floor-door, button, a, input, textarea, select, canvas, #lab-floor-kicker',
+							)
+						) {
+							return;
+						}
+						if (!inCoordTarget(e)) return;
+
+						coordKnockCount += 1;
+						if (coordKnockResetTimer) window.clearTimeout(coordKnockResetTimer);
+						coordKnockResetTimer = window.setTimeout(() => {
+							coordKnockCount = 0;
+							coordKnockResetTimer = 0;
+						}, 4500);
+
+						if (coordKnockCount < 4) {
+							spawnCoordRipple(e.clientX, e.clientY, coordKnockCount, false);
+						} else {
+							coordKnockCount = 0;
+							if (coordKnockResetTimer) {
+								window.clearTimeout(coordKnockResetTimer);
+								coordKnockResetTimer = 0;
+							}
+							setHudLocked(false);
+							spawnCoordRipple(e.clientX, e.clientY, 4, true);
+							openSixthDoor();
+						}
+					};
+
 					range.addEventListener('input', onRangeInput);
 					if (stepMinus) stepMinus.addEventListener('click', onMinus);
 					if (stepPlus) stepPlus.addEventListener('click', onPlus);
 					if (resetBtn) resetBtn.addEventListener('click', resetBoilToNormal);
 					if (lockModal) lockModal.addEventListener('click', onModalClick);
+					if (floorKicker) floorKicker.addEventListener('click', onKickerClick);
+					if (doorForm) doorForm.addEventListener('submit', onDoorSubmit);
+					if (doorNameForm) doorNameForm.addEventListener('submit', onDoorNameSubmit);
+					if (pwieOfferGold) pwieOfferGold.addEventListener('click', onOfferGold);
+					if (pwieOfferShoes) pwieOfferShoes.addEventListener('click', onOfferShoes);
+					if (doorModal) doorModal.addEventListener('click', onDoorClick);
+					window.addEventListener('keydown', onDoorKeyDown);
+					window.addEventListener('pointermove', onCoordPointerMove);
+					window.addEventListener('pointerdown', onCoordPointerDown);
+					window.addEventListener('schema:fragment-change', syncKnockableUi);
 					window.addEventListener('resize', handleBoilResize);
 
 					window.__labBoilCleanup = () => {
 						stopStaticLoop();
 						stopOverlayLoop();
+						setHudLocked(false);
 						overflowPetals = [];
 						if (overlayCanvas.parentNode) {
 							overlayCanvas.parentNode.removeChild(overlayCanvas);
 						}
 						if (altResetTimer) window.clearTimeout(altResetTimer);
 						if (lockAdvanceTimer) window.clearTimeout(lockAdvanceTimer);
+						if (knockResetTimer) window.clearTimeout(knockResetTimer);
+						if (coordKnockResetTimer) window.clearTimeout(coordKnockResetTimer);
+						if (doorUnlockTimer) window.clearTimeout(doorUnlockTimer);
 						range.removeEventListener('input', onRangeInput);
 						if (stepMinus) stepMinus.removeEventListener('click', onMinus);
 						if (stepPlus) stepPlus.removeEventListener('click', onPlus);
 						if (resetBtn) resetBtn.removeEventListener('click', resetBoilToNormal);
 						if (lockModal) lockModal.removeEventListener('click', onModalClick);
+						if (floorKicker) floorKicker.removeEventListener('click', onKickerClick);
+						if (doorForm) doorForm.removeEventListener('submit', onDoorSubmit);
+						if (doorNameForm) doorNameForm.removeEventListener('submit', onDoorNameSubmit);
+						if (pwieOfferGold) pwieOfferGold.removeEventListener('click', onOfferGold);
+						if (pwieOfferShoes) pwieOfferShoes.removeEventListener('click', onOfferShoes);
+						if (doorModal) doorModal.removeEventListener('click', onDoorClick);
+						window.removeEventListener('keydown', onDoorKeyDown);
+						window.removeEventListener('pointermove', onCoordPointerMove);
+						window.removeEventListener('pointerdown', onCoordPointerDown);
+						window.removeEventListener('schema:fragment-change', syncKnockableUi);
 						window.removeEventListener('resize', handleBoilResize);
 						window.__labBoilCleanup = null;
 					};

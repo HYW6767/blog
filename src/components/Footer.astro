@@ -19,8 +19,50 @@ const today = new Date();
 			<span class="sep" aria-hidden="true">/</span>
 			<a href="/about">关于</a>
 		</div>
+		<div class="footer-redacted-wrap">
+			<button
+				type="button"
+				id="footer-redacted-clue"
+				class="footer-redacted-btn"
+				data-scratch="0"
+				aria-label="被涂黑的档案印记"
+			>
+				<span class="redacted-dot" aria-hidden="true"></span>
+				<span class="redacted-text" id="footer-redacted-text">[ REDACTED ]</span>
+			</button>
+			<span class="redacted-hint" id="footer-redacted-hint" hidden>MORSE // 5 CHARS</span>
+		</div>
 	</div>
 </footer>
+
+<script is:inline>
+	(() => {
+		const STAGES = ['[ REDACTED ]', '[ REDACT░░ ]', '[ RED░░░ED ]', '.-. --- ..- --. .'];
+		if (!window.__schemaFooterRedactedBound) {
+			window.__schemaFooterRedactedBound = true;
+			document.addEventListener('click', (e) => {
+				if (!(e.target instanceof Element)) return;
+				const btn = e.target.closest('#footer-redacted-clue');
+				if (!(btn instanceof HTMLButtonElement)) return;
+				const textEl = document.getElementById('footer-redacted-text');
+				const hintEl = document.getElementById('footer-redacted-hint');
+				const current = Number(btn.dataset.scratch || '0');
+				if (current >= 3) return;
+				const next = current + 1;
+				btn.dataset.scratch = String(next);
+				if (textEl) textEl.textContent = STAGES[next];
+				btn.classList.remove('is-scratching');
+				void btn.offsetWidth;
+				if (next < 3) {
+					btn.classList.add('is-scratching');
+				} else {
+					btn.classList.add('is-revealed');
+					if (hintEl) hintEl.hidden = false;
+				}
+			});
+		}
+	})();
+</script>
 
 <style>
 	footer {
@@ -63,5 +105,66 @@ const today = new Date();
 	}
 	.sep {
 		color: var(--border-strong);
+	}
+	/* 仅暗域蓝图（及非白昼主题）显现的涂黑印记 */
+	.footer-redacted-wrap {
+		margin-top: 0.72rem;
+		display: inline-flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.25rem;
+	}
+	:global([data-theme='light']) .footer-redacted-wrap {
+		display: none;
+	}
+	.footer-redacted-btn {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.14rem 0.52rem;
+		border: 1px solid rgba(255, 56, 76, 0.22);
+		background: #0a0c10;
+		color: rgba(140, 148, 166, 0.65);
+		font-family: var(--font-mono);
+		font-size: 0.64rem;
+		letter-spacing: 0.12em;
+		cursor: var(--cursor-pointer, pointer);
+		transition: border-color 160ms ease-out, color 160ms ease-out, background-color 160ms ease-out;
+	}
+	.footer-redacted-btn:hover {
+		border-color: rgba(255, 56, 76, 0.5);
+		color: rgba(242, 245, 252, 0.85);
+	}
+	.redacted-dot {
+		width: 5px;
+		height: 5px;
+		background: rgba(255, 46, 67, 0.62);
+		transform: rotate(45deg);
+	}
+	.footer-redacted-btn.is-revealed {
+		border-color: rgba(255, 77, 94, 0.65);
+		background: rgba(28, 8, 12, 0.86);
+		color: #ff7a88;
+		letter-spacing: 0.16em;
+	}
+	.redacted-hint {
+		font-family: var(--font-mono);
+		font-size: 0.58rem;
+		letter-spacing: 0.16em;
+		color: rgba(255, 176, 58, 0.72);
+	}
+	@keyframes redactedScratchShake {
+		0%, 100% {
+			transform: translateX(0);
+		}
+		33% {
+			transform: translateX(-2px);
+		}
+		66% {
+			transform: translateX(2px);
+		}
+	}
+	.footer-redacted-btn.is-scratching {
+		animation: redactedScratchShake 180ms steps(2);
 	}
 </style>

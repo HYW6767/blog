@@ -37,6 +37,12 @@ import Layout from '../layouts/BlogPost.astro';
 		<li>邮箱：<a href="mailto:986161324@qq.com">986161324@qq.com</a></li>
 		<li>QQ：986161324</li>
 	</ul>
+
+	<div class="about-daylight-clue" aria-label="白昼显影暗纹">
+		<span class="daylight-clue-kicker">DAYLIGHT_TRACE // FLOOR_KEY</span>
+		<span class="daylight-clue-code">02F</span>
+		<span class="daylight-clue-note">白昼显影 · 奢华大厅楼层索引</span>
+	</div>
 </Layout>
 
 <style>
@@ -79,5 +85,36 @@ import Layout from '../layouts/BlogPost.astro';
 		margin: 0 !important;
 		font-size: 0.92rem;
 		color: var(--ink-muted);
+	}
+	/* 仅在白昼蓝图主题显现的隐形楼层暗纹 */
+	.about-daylight-clue {
+		display: none;
+		margin-top: 2.2rem;
+		padding: 0.72rem 1rem;
+		border: 1px dashed rgba(20, 50, 200, 0.28);
+		background: rgba(20, 50, 200, 0.04);
+		font-family: var(--font-mono);
+		align-items: baseline;
+		flex-wrap: wrap;
+		gap: 0.55rem 0.95rem;
+		color: rgba(20, 50, 200, 0.72);
+	}
+	:global([data-theme='light']) .about-daylight-clue {
+		display: flex;
+	}
+	.daylight-clue-kicker {
+		font-size: 0.64rem;
+		letter-spacing: 0.14em;
+		opacity: 0.78;
+	}
+	.daylight-clue-code {
+		font-size: 0.98rem;
+		font-weight: 800;
+		letter-spacing: 0.12em;
+		color: #1432c8;
+	}
+	.daylight-clue-note {
+		font-size: 0.72rem;
+		opacity: 0.66;
 	}
 </style>

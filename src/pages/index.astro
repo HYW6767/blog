@@ -82,11 +82,11 @@ const whispersJson = JSON.stringify(WHISPERS).replace(/</g, '\\u003c');
 const initialWhisper = WHISPERS[0];
 
 const RELICS: Array<{
-	id: 'golden-thread' | 'floral-shoes';
+	id: 'golden-thread' | 'floral-shoes' | 'residue-log';
 	code: string;
 	name: string;
 	desc: string;
-	theme: 'gold' | 'floral';
+	theme: 'gold' | 'floral' | 'crimson';
 }> = [
 	{
 		id: 'golden-thread',
@@ -101,6 +101,13 @@ const RELICS: Array<{
 		name: '花鞋',
 		desc: '在爱娜温曾存在的地方，留下了一双花鞋。',
 		theme: 'floral',
+	},
+	{
+		id: 'residue-log',
+		code: 'RELIC // 03',
+		name: '残留日志',
+		desc: '某人在库存整理最后留下的话语——点击翻阅这页截留自底层的残留日志。',
+		theme: 'crimson',
 	},
 ];
 ---
@@ -270,6 +277,240 @@ const RELICS: Array<{
 				font-size: 0.8rem;
 				line-height: 1.5;
 				color: var(--ink-body);
+			}
+			.home-relic-card[data-relic-theme='crimson'] {
+				border-color: rgba(255, 46, 67, 0.56);
+				background: color-mix(in srgb, rgba(217, 11, 28, 0.14) 55%, var(--surface-subtle));
+			}
+			.home-relic-card[data-relic-theme='crimson']:hover {
+				border-color: #ff1e32;
+				box-shadow: 0 0 18px rgba(255, 30, 50, 0.28), 0 0 10px rgba(255, 176, 58, 0.14);
+			}
+			.home-relic-card[data-relic-theme='crimson'] .home-relic-icon {
+				border-color: #ff2e43;
+				color: #ff4d5e;
+				box-shadow: inset 0 0 12px rgba(217, 11, 28, 0.22);
+			}
+			.home-relic-card[data-relic-theme='crimson'] .home-relic-code {
+				color: #ff4d5e;
+			}
+			:global([data-theme='light']) .home-relic-card[data-relic-theme='crimson'] {
+				border-color: rgba(198, 40, 40, 0.44);
+				background: color-mix(in srgb, rgba(198, 40, 40, 0.08) 65%, var(--surface));
+			}
+			:global([data-theme='light']) .home-relic-card[data-relic-theme='crimson'] .home-relic-icon {
+				border-color: #c62828;
+				color: #b71c1c;
+			}
+			:global([data-theme='light']) .home-relic-card[data-relic-theme='crimson'] .home-relic-code {
+				color: #c62828;
+			}
+			.home-relic-card--interactive {
+				cursor: var(--cursor-pointer, pointer);
+			}
+			.home-relic-card--interactive:focus-visible {
+				outline: 1.5px dashed #ff4d5e;
+				outline-offset: 2px;
+			}
+			.home-relic-head-row {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 0.5rem;
+			}
+			.home-relic-open-hint {
+				font-family: var(--font-mono);
+				font-size: 0.62rem;
+				letter-spacing: 0.06em;
+				color: #ffb03a;
+				white-space: nowrap;
+				opacity: 0.85;
+				transition: opacity 140ms ease-out, transform 140ms ease-out;
+			}
+			:global([data-theme='light']) .home-relic-open-hint {
+				color: #9a5b0c;
+			}
+			.home-relic-card--interactive:hover .home-relic-open-hint {
+				opacity: 1;
+				transform: translate(1px, -1px);
+			}
+			/* ===== 残留日志档案阅读弹层 ===== */
+			.relic-log-modal {
+				position: fixed;
+				inset: 0;
+				z-index: 940;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				padding: 1.25rem;
+			}
+			.relic-log-backdrop {
+				position: absolute;
+				inset: 0;
+				background: rgba(6, 4, 8, 0.74);
+				backdrop-filter: blur(5px);
+			}
+			:global([data-theme='light']) .relic-log-backdrop {
+				background: rgba(15, 23, 42, 0.38);
+			}
+			.relic-log-dialog {
+				position: relative;
+				z-index: 1;
+				width: min(560px, 100%);
+				padding: 1.45rem 1.6rem 1.65rem;
+				border: 1px solid rgba(255, 46, 67, 0.72);
+				background:
+					repeating-linear-gradient(
+						0deg,
+						transparent 0 2px,
+						rgba(255, 24, 44, 0.032) 2px 3px
+					),
+					var(--surface);
+				box-shadow: 0 22px 58px rgba(0, 0, 0, 0.56), 0 0 28px rgba(217, 11, 28, 0.2);
+				clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+			}
+			.relic-log-dialog[data-relic-modal-theme='gold'] {
+				border-color: var(--gold);
+				background: var(--surface);
+				box-shadow: 0 22px 58px rgba(0, 0, 0, 0.52), 0 0 26px var(--gold-soft);
+			}
+			.relic-log-dialog[data-relic-modal-theme='floral'] {
+				border-color: #e06ca8;
+				background: var(--surface);
+				box-shadow: 0 22px 58px rgba(0, 0, 0, 0.52), 0 0 24px rgba(244, 114, 182, 0.22), 0 0 14px rgba(45, 212, 191, 0.14);
+			}
+			.relic-log-dialog[data-relic-modal-theme='gold'] .relic-log-kicker {
+				color: var(--gold);
+			}
+			.relic-log-dialog[data-relic-modal-theme='floral'] .relic-log-kicker {
+				color: #2dd4bf;
+			}
+			:global([data-theme='light']) .relic-log-dialog[data-relic-modal-theme='floral'] .relic-log-kicker {
+				color: #0f766e;
+			}
+			.relic-log-dialog[data-relic-modal-theme='gold'] .relic-log-top {
+				border-bottom-color: color-mix(in srgb, var(--gold) 45%, transparent);
+			}
+			.relic-log-dialog[data-relic-modal-theme='floral'] .relic-log-top {
+				border-bottom-color: rgba(224, 108, 168, 0.42);
+			}
+			.relic-log-dialog[data-relic-modal-theme='gold'] .relic-log-paper {
+				border-left-color: var(--gold);
+				font-style: normal;
+				font-size: 0.96rem;
+			}
+			.relic-log-dialog[data-relic-modal-theme='floral'] .relic-log-paper {
+				border-left-color: #e06ca8;
+				font-style: normal;
+				font-size: 0.96rem;
+			}
+			.relic-note-secret {
+				margin-top: 0.95rem;
+				padding: 0.65rem 0.85rem;
+				border-left: 2px solid var(--gold);
+				background: var(--gold-soft);
+				font-family: var(--font-serif);
+				font-size: 0.92rem;
+				color: var(--ink-title);
+			}
+			.relic-sole-cipher {
+				margin-top: 1rem;
+				padding: 0.78rem 0.9rem;
+				text-align: center;
+				border: 1px dashed rgba(45, 212, 191, 0.52);
+				background: rgba(45, 212, 191, 0.08);
+			}
+			.relic-sole-nums {
+				font-family: var(--font-mono);
+				font-size: clamp(1rem, 3.2vw, 1.28rem);
+				font-weight: 800;
+				letter-spacing: 0.12em;
+				font-variant-numeric: tabular-nums;
+				color: #f472b6;
+			}
+			:global([data-theme='light']) .relic-sole-nums {
+				color: #b8337a;
+			}
+			.relic-sole-note {
+				display: block;
+				margin-top: 0.35rem;
+				font-family: var(--font-mono);
+				font-size: 0.66rem;
+				letter-spacing: 0.16em;
+				color: #2dd4bf;
+			}
+			:global([data-theme='light']) .relic-sole-note {
+				color: #0f766e;
+			}
+			:global([data-theme='light']) .relic-log-dialog {
+				border-color: rgba(198, 40, 40, 0.58);
+				background:
+					repeating-linear-gradient(
+						0deg,
+						transparent 0 2px,
+						rgba(198, 40, 40, 0.028) 2px 3px
+					),
+					#fcf8f6;
+				box-shadow: 0 20px 48px rgba(15, 23, 42, 0.18), 0 0 20px rgba(198, 40, 40, 0.1);
+			}
+			.relic-log-top {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 0.75rem;
+				padding-bottom: 0.65rem;
+				margin-bottom: 1rem;
+				border-bottom: 1px dashed rgba(255, 56, 76, 0.42);
+			}
+			.relic-log-kicker {
+				font-family: var(--font-mono);
+				font-size: 0.68rem;
+				letter-spacing: 0.14em;
+				color: #ff4d5e;
+			}
+			:global([data-theme='light']) .relic-log-kicker {
+				color: #b71c1c;
+			}
+			.relic-log-close {
+				padding: 0.16rem 0.5rem;
+				font-family: var(--font-mono);
+				font-size: 0.68rem;
+				border: 1px solid var(--border);
+				background: var(--surface-subtle);
+				color: var(--ink-muted);
+				cursor: var(--cursor-pointer, pointer);
+			}
+			.relic-log-close:hover {
+				border-color: #ff4d5e;
+				color: var(--ink-title);
+			}
+			.relic-log-title {
+				margin: 0 0 1.05rem;
+				font-family: var(--font-serif);
+				font-size: 1.24rem;
+				font-weight: 700;
+				color: var(--ink-title);
+			}
+			.relic-log-paper {
+				padding: 1.15rem 1.25rem;
+				border-left: 2.5px solid #ff2e43;
+				background: rgba(14, 5, 8, 0.56);
+				font-family: var(--font-serif);
+				font-style: italic;
+				font-size: 1.02rem;
+				line-height: 1.85;
+				letter-spacing: 0.03em;
+				color: var(--ink-title);
+			}
+			:global([data-theme='light']) .relic-log-paper {
+				border-left-color: #c62828;
+				background: rgba(255, 255, 255, 0.78);
+			}
+			.relic-log-paper p {
+				margin: 0;
+			}
+			.relic-log-paper p + p {
+				margin-top: 0.35rem;
 			}
 			@media (max-width: 720px) {
 				.home-relics-grid {
@@ -1520,18 +1761,32 @@ const RELICS: Array<{
 							<span class="home-relics-count" id="home-relics-count">COLLECTED · 00</span>
 						</div>
 						<ul class="home-relics-grid">
-							{RELICS.map((relic) => (
-								<li class="home-relic-card" data-relic-id={relic.id} data-relic-theme={relic.theme} hidden>
-									<span class="home-relic-icon" aria-hidden="true">
-										<FragmentIcon name={relic.id} size={28} />
-									</span>
-									<div class="home-relic-body">
-										<span class="home-relic-code">{relic.code}</span>
-										<span class="home-relic-name">{relic.name}</span>
-										<p class="home-relic-desc">{relic.desc}</p>
-									</div>
-								</li>
-							))}
+							{RELICS.map((relic) => {
+								const hintText = relic.id === 'residue-log' ? '翻阅日志 ↗' : '翻阅档案 ↗';
+								return (
+									<li
+										class="home-relic-card home-relic-card--interactive"
+										data-relic-id={relic.id}
+										data-relic-theme={relic.theme}
+										tabindex="0"
+										role="button"
+										aria-haspopup="dialog"
+										hidden
+									>
+										<span class="home-relic-icon" aria-hidden="true">
+											<FragmentIcon name={relic.id} size={28} />
+										</span>
+										<div class="home-relic-body">
+											<span class="home-relic-head-row">
+												<span class="home-relic-code">{relic.code}</span>
+												<span class="home-relic-open-hint">{hintText}</span>
+											</span>
+											<span class="home-relic-name">{relic.name}</span>
+											<p class="home-relic-desc">{relic.desc}</p>
+										</div>
+									</li>
+								);
+							})}
 						</ul>
 					</div>
 				</section>
@@ -1578,6 +1833,39 @@ const RELICS: Array<{
 
 		<script type="application/json" id="schema-pack-pool" set:html={packPoolJson} />
 		<script type="application/json" id="schema-whispers-data" set:html={whispersJson} />
+
+		<div
+			id="relic-log-modal"
+			class="relic-log-modal"
+			role="dialog"
+			aria-modal="true"
+			aria-labelledby="relic-log-title"
+			hidden
+		>
+			<div class="relic-log-backdrop" data-relic-log-close></div>
+			<div class="relic-log-dialog" id="relic-log-dialog" data-relic-modal-theme="crimson">
+				<div class="relic-log-top">
+					<span class="relic-log-kicker" id="relic-log-kicker">RELIC // 03 · RESIDUE_LOG</span>
+					<button type="button" class="relic-log-close" data-relic-log-close aria-label="关闭档案">ESC</button>
+				</div>
+				<h2 class="relic-log-title" id="relic-log-title">某人在库存整理最后留下的话语</h2>
+				<div class="relic-log-paper" data-relic-pane="golden-thread" hidden>
+					<p>自百货深处寻得的纯金细丝，在轮回般的重访与剪裁间，等待被织成金质织物。</p>
+					<div class="relic-note-secret">丝线交汇于六楼的蓝图网格——循着右下角的坐标标尺，寻至 X:0140 Y:0206。</div>
+				</div>
+				<div class="relic-log-paper" data-relic-pane="floral-shoes" hidden>
+					<p>在爱娜温曾存在的地方，留下了一双花鞋。</p>
+					<div class="relic-sole-cipher">
+						<span class="relic-sole-nums">19 · 09 · 19 · 25 · 16 · 08 · 05</span>
+					</div>
+				</div>
+				<div class="relic-log-paper" data-relic-pane="residue-log" lang="fr">
+					<p>Je t’attends au sixième étage.</p>
+					<p>Frappe doucement quatre fois à l’endroit convenu, puis prononce le mot de passe.</p>
+					<p>Je sortirai te chercher.</p>
+				</div>
+			</div>
+		</div>
 
 		<script is:inline>
 			(() => {
@@ -1979,6 +2267,51 @@ const RELICS: Array<{
 					});
 					document.addEventListener('click', (e) => {
 						if (!(e.target instanceof Element)) return;
+						const openRelicModal = (relicId) => {
+							const logModal = document.getElementById('relic-log-modal');
+							const dialog = document.getElementById('relic-log-dialog');
+							const kicker = document.getElementById('relic-log-kicker');
+							const title = document.getElementById('relic-log-title');
+							if (!logModal || !dialog || !kicker || !title) return;
+							const meta = {
+								'golden-thread': {
+									theme: 'gold',
+									kicker: 'RELIC // 01 · GOLDEN_THREAD',
+									title: '经纬织痕',
+								},
+								'floral-shoes': {
+									theme: 'floral',
+									kicker: 'RELIC // 02 · FLORAL_SHOES',
+									title: '鞋底刻痕',
+								},
+								'residue-log': {
+									theme: 'crimson',
+									kicker: 'RELIC // 03 · RESIDUE_LOG',
+									title: '某人在库存整理最后留下的话语',
+								},
+							}[relicId];
+							if (!meta) return;
+							dialog.setAttribute('data-relic-modal-theme', meta.theme);
+							kicker.textContent = meta.kicker;
+							title.textContent = meta.title;
+							logModal.querySelectorAll('[data-relic-pane]').forEach((pane) => {
+								if (pane instanceof HTMLElement) {
+									pane.hidden = pane.getAttribute('data-relic-pane') !== relicId;
+								}
+							});
+							logModal.hidden = false;
+						};
+
+						if (e.target.closest('[data-relic-log-close]')) {
+							const logModal = document.getElementById('relic-log-modal');
+							if (logModal) logModal.hidden = true;
+							return;
+						}
+						const relicCard = e.target.closest('[data-relic-id]');
+						if (relicCard) {
+							openRelicModal(relicCard.getAttribute('data-relic-id'));
+							return;
+						}
 						const avatarBtn = e.target.closest('#ident-avatar-btn');
 						if (avatarBtn instanceof HTMLElement) {
 							handleAvatarPat(avatarBtn);
@@ -1998,6 +2331,23 @@ const RELICS: Array<{
 							if (die instanceof HTMLElement) {
 								die.click();
 							}
+						}
+					});
+					document.addEventListener('keydown', (e) => {
+						const logModal = document.getElementById('relic-log-modal');
+						if (logModal && !logModal.hidden && e.key === 'Escape') {
+							e.preventDefault();
+							logModal.hidden = true;
+							return;
+						}
+						if (
+							(e.key === 'Enter' || e.key === ' ') &&
+							e.target instanceof Element &&
+							e.target.matches('[data-relic-id]')
+						) {
+							e.preventDefault();
+							const card = e.target;
+							if (card instanceof HTMLElement) card.click();
 						}
 					});
 					document.addEventListener('schema:dice-roll-start', () => {

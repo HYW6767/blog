@@ -1,6 +1,6 @@
 ---
 interface Props {
-	name: 'golden-thread' | 'floral-shoes' | 'default';
+	name: 'golden-thread' | 'floral-shoes' | 'residue-log' | 'default';
 	size?: number;
 }
 
@@ -71,6 +71,35 @@ const { name, size = 16 } = Astro.props;
 			<circle cx="-2.1" cy="-0.6" r="1.25" fill="currentColor" stroke="none" opacity="0.92" />
 			<circle cx="0" cy="0" r="1" fill="#2dd4bf" stroke="none" />
 		</g>
+	</svg>
+) : name === 'residue-log' ? (
+	<svg
+		class="fragment-icon fragment-icon--residue-log"
+		viewBox="0 0 24 24"
+		width={size}
+		height={size}
+		fill="none"
+		stroke="currentColor"
+		stroke-width="1.5"
+		stroke-linecap="round"
+		stroke-linejoin="round"
+		aria-hidden="true"
+	>
+		<!-- 带切角/折角的暗红终端档案日志页 -->
+		<path
+			d="M6.2 3.6H14.8L18.4 7.2V19.2L17.2 20.4H6.2L5 19.2V4.8L6.2 3.6Z"
+			fill="currentColor"
+			fill-opacity="0.14"
+		/>
+		<path d="M14.6 3.6V7.4H18.4" stroke-width="1.25" opacity="0.85" />
+		<!-- 简短日志条纹 -->
+		<line x1="8.2" y1="10.2" x2="14.2" y2="10.2" stroke-width="1.35" opacity="0.88" />
+		<line x1="8.2" y1="13.4" x2="15.8" y2="13.4" stroke-width="1.3" opacity="0.72" />
+		<line x1="8.2" y1="16.6" x2="12.6" y2="16.6" stroke-width="1.3" opacity="0.62" />
+		<!-- 斜向清算划痕 -->
+		<line x1="5.2" y1="17.8" x2="17.6" y2="6.2" stroke="#ff2e43" stroke-width="1.15" stroke-dasharray="2.4 1.6" opacity="0.85" />
+		<!-- 未被抹除的暖金微光星点 -->
+		<path d="M16 15.2L16.6 16.8L18.2 17.4L16.6 18L16 19.6L15.4 18L13.8 17.4L15.4 16.8Z" fill="#ffb03a" stroke="none" />
 	</svg>
 ) : (
 	<svg
