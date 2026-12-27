@@ -1067,7 +1067,7 @@ import { SITE_TITLE } from '../consts';
 					</div>
 
 					<p class="lab-tip">
-						观测记录（T-04-53）：表面光滑如瓷的无目人偶看似在逃避，又似在引诱。贴近获取「赎罪之冠」锁定后即可挥砍；当帽顶三瓣花期将满、双侧花幕合拢释放《恍惚的终局》时，请退入 <code>COVER</code> 掩体阴影隔绝余香（或贴身连斩两刀折断帷幕）。当她归于泥土后，拾起原地留下的「花鞋」即可开启「Ⅱ · 秋日的消逝」。
+						观测记录（T-04-53）：表面光滑如瓷的无目人偶看似在逃避，又似在引诱。贴近获取「赎罪之冠」锁定后即可挥砍；当帽顶三瓣花期将满、双侧花幕合拢释放《恍惚的终局》时，若未退入 <code>COVER</code> 掩体阴影隔绝余香（或未贴身连斩两刀折断帷幕），将被花帘瞬间吞没（即死）。当她归于泥土后，拾起原地留下的「花鞋」即可开启「Ⅱ · 秋日的消逝」。
 					</p>
 				</section>
 			</div>
@@ -2971,16 +2971,23 @@ import { SITE_TITLE } from '../consts';
 										life: 0.95,
 										color: pal.petalTeal,
 									});
-								} else if (player.iframe <= 0) {
-									player.hp -= 1;
-									player.iframe = IFRAME_DURATION;
-									spawnSparks(player.x, player.y, '#ff4d5e', 14, 155);
+								} else {
+									// 花帘命中无掩体遮挡：无视普通擦弹无敌帧，直接即死
+									player.hp = 0;
+									player.iframe = 0;
+									screenShake = 14;
+									spawnSparks(player.x, player.y, '#ff2e43', 28, 220);
+									popups.push({
+										x: player.x,
+										y: player.y - 26,
+										text: '归于尘土',
+										life: 1.15,
+										color: '#ff2e43',
+									});
 									triggerPlayerHitFeedback();
 									renderHud();
-									if (player.hp <= 0) {
-										loseMatch();
-										return;
-									}
+									loseMatch();
+									return;
 								}
 								// 幕后顺势换位至安全新坐标
 								const pt = pickTeleportPoint();
@@ -3882,12 +3889,19 @@ import { SITE_TITLE } from '../consts';
 						drawCurtainEffect(pal);
 						drawPlayer(pal);
 
-						if (shieldedCover && boss.curtainPhase === 'charge') {
+						if (boss.curtainPhase === 'charge') {
 							ctx.save();
 							ctx.font = '700 10px ui-monospace, monospace';
-							ctx.fillStyle = pal.petalTeal;
 							ctx.textAlign = 'center';
-							ctx.fillText('[✓ 隔绝余香]', player.x, player.y - 22);
+							if (shieldedCover) {
+								ctx.fillStyle = pal.petalTeal;
+								ctx.fillText('[✓ 隔绝余香]', player.x, player.y - 22);
+							} else {
+								const warnPulse = 0.65 + 0.35 * Math.abs(Math.sin(performance.now() * 0.014));
+								ctx.globalAlpha = warnPulse;
+								ctx.fillStyle = '#ff2e43';
+								ctx.fillText('[! 必杀花帘 · 躲入 COVER]', player.x, player.y - 22);
+							}
 							ctx.restore();
 						}
 
