@@ -2,7 +2,7 @@
 name: 'Antigravity QQ Plugin'
 description: '通过 QQ 官方 Bot API（C2C 私聊）远程使用本地 Antigravity 的插件，内置 MCP App 可视化控制台。'
 status: 'ACTIVE'
-pubDate: '2026-12-28'
+pubDate: '2026-12-12'
 stack: ['Antigravity Plugin', 'QQ Bot API', 'MCP App']
 repoUrl: 'https://github.com/HYW6767/antigravity-qq-plugin'
 pinned: false
