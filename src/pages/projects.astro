@@ -109,6 +109,27 @@ const STATUS_COLORS: Record<string, string> = {
 				color: var(--ink-body);
 				flex: 1;
 			}
+			.projects-empty {
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				gap: 0.6rem;
+				padding: 3rem 1.5rem;
+				text-align: center;
+				border-style: dashed;
+			}
+			.projects-empty-kicker {
+				font-family: var(--font-mono);
+				font-size: 0.72rem;
+				letter-spacing: 0.14em;
+				color: var(--blueprint-light);
+			}
+			.projects-empty-desc {
+				margin: 0;
+				font-size: 0.94rem;
+				color: var(--ink-muted);
+			}
 			@media (max-width: 720px) {
 				.projects-grid {
 					grid-template-columns: 1fr;
@@ -125,36 +146,43 @@ const STATUS_COLORS: Record<string, string> = {
 					<span>SCHEMA // PROJECTS · {String(PROJECTS.length).padStart(2, '0')}</span>
 				</div>
 				<h1>项目</h1>
-				<p>共 {PROJECTS.length} 个示例项目（可在 <code>src/data/projects.ts</code> 中增删或替换）。</p>
+				<p>{PROJECTS.length > 0 ? `个人项目与开源作品档案，共 ${PROJECTS.length} 项记录。` : '个人项目与开源作品档案。'}</p>
 			</div>
 
-			<ul class="projects-grid">
-				{PROJECTS.map((project, idx) => (
-					<li class="project-item" style={`--i: ${idx}`}>
-						<a class="schema-panel pack-card project-card" href={project.url}>
-							<div class="pack-ink-sides" aria-hidden="true"></div>
-							<div class="pack-black-fill" aria-hidden="true"></div>
-							<div class="project-head">
-								<div class="project-left">
-									<PackNumberBadge value={idx + 1} />
-									<h2 class="project-name">{project.name}</h2>
+			{PROJECTS.length === 0 ? (
+				<section class="schema-panel projects-empty">
+					<span class="projects-empty-kicker">ARCHIVE // STANDBY</span>
+					<p class="projects-empty-desc">暂无已归档项目，新的构筑正在酝酿中。</p>
+				</section>
+			) : (
+				<ul class="projects-grid">
+					{PROJECTS.map((project, idx) => (
+						<li class="project-item" style={`--i: ${idx}`}>
+							<a class="schema-panel pack-card project-card" href={project.url}>
+								<div class="pack-ink-sides" aria-hidden="true"></div>
+								<div class="pack-black-fill" aria-hidden="true"></div>
+								<div class="project-head">
+									<div class="project-left">
+										<PackNumberBadge value={idx + 1} />
+										<h2 class="project-name">{project.name}</h2>
+									</div>
+									<span class={`status-badge ${STATUS_COLORS[project.status] ?? ''}`}>
+										{project.status}
+									</span>
 								</div>
-								<span class={`status-badge ${STATUS_COLORS[project.status] ?? ''}`}>
-									{project.status}
-								</span>
-							</div>
-							<p class="project-desc">{project.description}</p>
-							{project.stack.length > 0 && (
-								<ul class="tag-list">
-									{project.stack.map((tech) => (
-										<li class="tag-pill">#{tech}</li>
-									))}
-								</ul>
-							)}
-						</a>
-					</li>
-				))}
-			</ul>
+								<p class="project-desc">{project.description}</p>
+								{project.stack.length > 0 && (
+									<ul class="tag-list">
+										{project.stack.map((tech) => (
+											<li class="tag-pill">#{tech}</li>
+										))}
+									</ul>
+								)}
+							</a>
+						</li>
+					))}
+				</ul>
+			)}
 		</main>
 		<Footer />
 	</body>
