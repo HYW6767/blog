@@ -1,0 +1,227 @@
+---
+import { Image } from 'astro:assets';
+import { type CollectionEntry, getCollection, render } from 'astro:content';
+import BaseHead from '../../components/BaseHead.astro';
+import Footer from '../../components/Footer.astro';
+import FormattedDate from '../../components/FormattedDate.astro';
+import Header from '../../components/Header.astro';
+import { SITE_TITLE } from '../../consts';
+
+export async function getStaticPaths() {
+	const projects = await getCollection('projects');
+	return projects.map((project) => ({
+		params: { slug: project.id },
+		props: project,
+	}));
+}
+
+type Props = CollectionEntry<'projects'>;
+
+const project = Astro.props;
+const { Content } = await render(project);
+const {
+	name,
+	description,
+	status,
+	pubDate,
+	updatedDate,
+	stack = [],
+	heroImage,
+	repoUrl,
+	demoUrl,
+	pinned,
+} = project.data;
+
+const STATUS_CLASS: Record<string, string> = {
+	ACTIVE: 'status-active',
+	PROTOTYPE: 'status-proto',
+	ARCHIVED: 'status-archived',
+};
+---
+
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<BaseHead title={`${name} | 项目 | ${SITE_TITLE}`} description={description} image={heroImage} />
+		<style>
+			.back-bar {
+				margin-bottom: 1.25rem;
+			}
+			.back-link {
+				font-family: var(--font-mono);
+				font-size: 0.8rem;
+				letter-spacing: 0.08em;
+				color: var(--ink-muted);
+				text-decoration: none;
+			}
+			.back-link:hover {
+				color: var(--blueprint-light);
+			}
+			.hero-image {
+				width: 100%;
+				margin-bottom: 1.5rem;
+				border: 1px solid var(--border);
+				padding: 4px;
+				background: var(--surface);
+			}
+			.hero-image img {
+				display: block;
+				width: 100%;
+				height: auto;
+			}
+			.article-card {
+				padding: 2rem 2.25rem;
+			}
+			.record-stats {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: flex-end;
+				justify-content: space-between;
+				gap: 1rem;
+				padding-bottom: 0.9rem;
+				border-bottom: 1px dashed var(--border);
+				margin-bottom: 1.35rem;
+			}
+			.meta-badges {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 0.5rem;
+			}
+			.status-badge {
+				padding: 0.1rem 0.45rem;
+				font-family: var(--font-mono);
+				font-size: 0.66rem;
+				letter-spacing: 0.1em;
+				border: 1px solid var(--border);
+				white-space: nowrap;
+			}
+			.status-active {
+				color: var(--mint);
+				border-color: var(--mint);
+				background: var(--mint-soft);
+			}
+			.status-proto {
+				color: var(--gold);
+				border-color: var(--gold);
+				background: var(--gold-soft);
+			}
+			.status-archived {
+				color: var(--ink-muted);
+			}
+			.title h1 {
+				margin: 0 0 0.65rem;
+				font-size: 2rem;
+			}
+			.description {
+				margin: 0;
+				color: var(--ink-muted);
+				font-size: 0.98rem;
+			}
+			.project-links {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.7rem;
+				margin-top: 1.25rem;
+			}
+			.prose {
+				color: var(--ink-body);
+			}
+			.prose :global(h2) {
+				margin-top: 2rem;
+				padding-left: 0.75rem;
+				border-left: 3px solid var(--accent-bright);
+			}
+			.prose :global(h3) {
+				margin-top: 1.5rem;
+			}
+			.prose :global(ul),
+			.prose :global(ol) {
+				padding-left: 1.4rem;
+				margin-bottom: 1.25em;
+			}
+			.prose :global(li) {
+				margin-bottom: 0.35rem;
+			}
+			@media (max-width: 720px) {
+				.article-card {
+					padding: 1.35rem 1.2rem;
+				}
+				.title h1 {
+					font-size: 1.65rem;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<Header />
+		<main>
+			<div class="back-bar">
+				<a class="back-link" href="/projects">← 返回项目档案</a>
+			</div>
+			<article>
+				{heroImage && (
+					<div class="hero-image">
+						<Image width={1020} height={510} src={heroImage} alt={name} />
+					</div>
+				)}
+				<div class="schema-panel article-card">
+					<header class="title">
+						<div class="record-stats">
+							<div class="stat-group">
+								<div class="stat-item">
+									<span class="stat-label">RECORD</span>
+									<span class="stat-value stat-value--accent" style="font-size: 1.05rem;">
+										<FormattedDate date={pubDate} />
+									</span>
+								</div>
+								{updatedDate && (
+									<div class="stat-item">
+										<span class="stat-label">UPDATED</span>
+										<span class="stat-value" style="font-size: 1.05rem;">
+											<FormattedDate date={updatedDate} />
+										</span>
+									</div>
+								)}
+							</div>
+							<div class="meta-badges">
+								{pinned && <span class="pinned-badge">◆ 置顶</span>}
+								<span class={`status-badge ${STATUS_CLASS[status] ?? ''}`}>{status}</span>
+							</div>
+						</div>
+						<h1>{name}</h1>
+						{description && <p class="description">{description}</p>}
+						{stack.length > 0 && (
+							<ul class="tag-list">
+								{stack.map((tech) => (
+									<li class="tag-pill">#{tech}</li>
+								))}
+							</ul>
+						)}
+						{(demoUrl || repoUrl) && (
+							<div class="project-links">
+								{demoUrl && (
+									<a class="btn btn-primary" href={demoUrl} target="_blank" rel="noopener noreferrer">
+										在线体验 ↗
+									</a>
+								)}
+								{repoUrl && (
+									<a class="btn" href={repoUrl} target="_blank" rel="noopener noreferrer">
+										GitHub 源码 ↗
+									</a>
+								)}
+							</div>
+						)}
+					</header>
+					<div class="schema-divider" aria-hidden="true">
+						<span class="diamond"></span>
+					</div>
+					<div class="prose">
+						<Content />
+					</div>
+				</div>
+			</article>
+		</main>
+		<Footer />
+	</body>
+</html>

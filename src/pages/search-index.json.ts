@@ -1,7 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import { FRIENDS } from '../data/friends';
-import { PROJECTS } from '../data/projects';
 
 export interface SearchEntry {
 	type: 'post' | 'project' | 'friend';
@@ -44,6 +43,12 @@ export const GET: APIRoute = async () => {
 			b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
 	);
 
+	const projects = (await getCollection('projects')).sort(
+		(a, b) =>
+			Number(Boolean(b.data.pinned)) - Number(Boolean(a.data.pinned)) ||
+			b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+	);
+
 	const entries: SearchEntry[] = [
 		...posts.map((post) => ({
 			type: 'post' as const,
@@ -55,15 +60,15 @@ export const GET: APIRoute = async () => {
 			url: `/blog/${post.id}/`,
 			body: stripMarkdown(post.body),
 		})),
-		...PROJECTS.map((project) => ({
+		...projects.map((project) => ({
 			type: 'project' as const,
 			category: 'project' as const,
-			title: project.name,
-			description: project.description,
-			tags: project.stack,
-			date: project.status,
-			url: project.url,
-			body: `${project.name} ${project.description} ${project.stack.join(' ')}`,
+			title: project.data.name,
+			description: project.data.description,
+			tags: project.data.stack,
+			date: project.data.status,
+			url: `/projects/${project.id}/`,
+			body: `${project.data.name} ${project.data.description} ${project.data.stack.join(' ')} ${stripMarkdown(project.body)}`,
 		})),
 		...FRIENDS.map((friend) => ({
 			type: 'friend' as const,

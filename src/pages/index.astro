@@ -13,7 +13,6 @@ import PackNumberBadge from '../components/PackNumberBadge.astro';
 import SchemaWordmark from '../components/SchemaWordmark.astro';
 import { SITE_AUTHOR, SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 import { FRIENDS } from '../data/friends';
-import { PROJECTS } from '../data/projects';
 import { WHISPERS } from '../data/whispers';
 import { getNodeLabel, inferNodeKind } from '../utils/nodeKind';
 
@@ -25,6 +24,11 @@ const formatPackDate = (date: Date) => {
 };
 
 const allPosts = (await getCollection('blog')).sort(
+	(a, b) =>
+		Number(Boolean(b.data.pinned)) - Number(Boolean(a.data.pinned)) ||
+		b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
+const allProjects = (await getCollection('projects')).sort(
 	(a, b) =>
 		Number(Boolean(b.data.pinned)) - Number(Boolean(a.data.pinned)) ||
 		b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
@@ -58,15 +62,15 @@ const packPool: PackPoolItem[] = [
 			tags: post.data.tags.slice(0, 3),
 		};
 	}),
-	...PROJECTS.map((project, idx) => ({
-		id: `proj:${idx}`,
-		title: project.name,
-		description: project.description,
-		url: '/projects',
+	...allProjects.map((project) => ({
+		id: `proj:${project.id}`,
+		title: project.data.name,
+		description: project.data.description,
+		url: `/projects/${project.id}/`,
 		badge: 'PROJECT',
-		kind: project.status === 'ACTIVE' ? 'respite' : 'elite',
-		meta: project.status,
-		tags: project.stack.slice(0, 3),
+		kind: project.data.status === 'ACTIVE' ? 'respite' : 'elite',
+		meta: project.data.status,
+		tags: project.data.stack.slice(0, 3),
 	})),
 	{
 		id: 'lab:boil',

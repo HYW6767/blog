@@ -1,10 +1,16 @@
 ---
+import { getCollection } from 'astro:content';
 import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
 import PackNumberBadge from '../components/PackNumberBadge.astro';
 import { SITE_TITLE } from '../consts';
-import { PROJECTS } from '../data/projects';
+
+const projects = (await getCollection('projects')).sort(
+	(a, b) =>
+		Number(Boolean(b.data.pinned)) - Number(Boolean(a.data.pinned)) ||
+		b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
 
 const STATUS_COLORS: Record<string, string> = {
 	ACTIVE: 'status-active',
@@ -103,11 +109,51 @@ const STATUS_COLORS: Record<string, string> = {
 			.status-archived {
 				color: var(--ink-muted);
 			}
+			.project-name a {
+				color: inherit;
+				text-decoration: none;
+			}
+			.project-name a:hover {
+				color: var(--amber);
+			}
+			.project-badges {
+				display: flex;
+				align-items: center;
+				gap: 0.4rem;
+				flex-shrink: 0;
+			}
 			.project-desc {
 				margin: 0;
 				font-size: 0.92rem;
 				color: var(--ink-body);
 				flex: 1;
+			}
+			.project-actions {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 0.65rem 1rem;
+				margin-top: 0.95rem;
+				padding-top: 0.65rem;
+				border-top: 1px dashed var(--border);
+				font-family: var(--font-mono);
+				font-size: 0.74rem;
+				letter-spacing: 0.04em;
+			}
+			.project-action-primary {
+				color: var(--blueprint-light);
+				text-decoration: none;
+				font-weight: 600;
+			}
+			.project-action-primary:hover {
+				color: var(--amber);
+			}
+			.project-action-ext {
+				color: var(--ink-muted);
+				text-decoration: none;
+			}
+			.project-action-ext:hover {
+				color: var(--ink-title);
 			}
 			.projects-empty {
 				display: flex;
@@ -143,42 +189,72 @@ const STATUS_COLORS: Record<string, string> = {
 			<div class="page-header">
 				<div class="schema-kicker">
 					<span class="dot" aria-hidden="true"></span>
-					<span>SCHEMA // PROJECTS · {String(PROJECTS.length).padStart(2, '0')}</span>
+					<span>SCHEMA // PROJECTS · {String(projects.length).padStart(2, '0')}</span>
 				</div>
 				<h1>项目</h1>
-				<p>{PROJECTS.length > 0 ? `个人项目与开源作品档案，共 ${PROJECTS.length} 项记录。` : '个人项目与开源作品档案。'}</p>
+				<p>{projects.length > 0 ? `个人项目与开源作品档案，共 ${projects.length} 项记录。` : '个人项目与开源作品档案。'}</p>
 			</div>
 
-			{PROJECTS.length === 0 ? (
+			{projects.length === 0 ? (
 				<section class="schema-panel projects-empty">
 					<span class="projects-empty-kicker">ARCHIVE // STANDBY</span>
 					<p class="projects-empty-desc">暂无已归档项目，新的构筑正在酝酿中。</p>
 				</section>
 			) : (
 				<ul class="projects-grid">
-					{PROJECTS.map((project, idx) => (
+					{projects.map((project, idx) => (
 						<li class="project-item" style={`--i: ${idx}`}>
-							<a class="schema-panel pack-card project-card" href={project.url}>
+							<article class="schema-panel pack-card project-card">
 								<div class="pack-ink-sides" aria-hidden="true"></div>
 								<div class="pack-black-fill" aria-hidden="true"></div>
 								<div class="project-head">
 									<div class="project-left">
 										<PackNumberBadge value={idx + 1} />
-										<h2 class="project-name">{project.name}</h2>
+										<h2 class="project-name">
+											<a href={`/projects/${project.id}/`}>{project.data.name}</a>
+										</h2>
 									</div>
-									<span class={`status-badge ${STATUS_COLORS[project.status] ?? ''}`}>
-										{project.status}
-									</span>
+									<div class="project-badges">
+										{project.data.pinned && <span class="pinned-badge">◆ 置顶</span>}
+										<span class={`status-badge ${STATUS_COLORS[project.data.status] ?? ''}`}>
+											{project.data.status}
+										</span>
+									</div>
 								</div>
-								<p class="project-desc">{project.description}</p>
-								{project.stack.length > 0 && (
+								<p class="project-desc">{project.data.description}</p>
+								{project.data.stack.length > 0 && (
 									<ul class="tag-list">
-										{project.stack.map((tech) => (
+										{project.data.stack.map((tech) => (
 											<li class="tag-pill">#{tech}</li>
 										))}
 									</ul>
 								)}
-							</a>
+								<div class="project-actions">
+									<a class="project-action-primary" href={`/projects/${project.id}/`}>
+										查看介绍 →
+									</a>
+									{project.data.demoUrl && (
+										<a
+											class="project-action-ext"
+											href={project.data.demoUrl}
+											target="_blank"
+											rel="noopener noreferrer"
+										>
+											在线体验 ↗
+										</a>
+									)}
+									{project.data.repoUrl && (
+										<a
+											class="project-action-ext"
+											href={project.data.repoUrl}
+											target="_blank"
+											rel="noopener noreferrer"
+										>
+											GitHub ↗
+										</a>
+									)}
+								</div>
+							</article>
 						</li>
 					))}
 				</ul>
