@@ -15,8 +15,13 @@
 
 <script is:inline>
 	(() => {
-		const getGiscusTheme = () =>
-			document.documentElement.dataset.theme === 'light' ? 'light' : 'transparent_dark';
+		const SITE_ORIGIN = 'https://blog.hyw67.workers.dev';
+		const getGiscusTheme = () => {
+			const theme = document.documentElement.dataset.theme;
+			if (theme === 'light') return `${SITE_ORIGIN}/giscus/light.css?v=1`;
+			if (theme === 'crimson') return `${SITE_ORIGIN}/giscus/crimson.css?v=1`;
+			return `${SITE_ORIGIN}/giscus/dark.css?v=1`;
+		};
 
 		const mountGiscus = () => {
 			const container = document.getElementById('giscus-container');
@@ -74,6 +79,14 @@
 	.comments-panel {
 		margin-top: 1.75rem;
 		padding: 1.65rem 2rem;
+	}
+	/* 避免跨源 Giscus iframe 与大尺寸伪元素 SVG feTurbulence 滤镜合成冲突 */
+	.comments-panel:hover::before,
+	.comments-panel:focus-within::before,
+	.comments-panel:hover::after,
+	.comments-panel:focus-within::after {
+		animation: none !important;
+		filter: none !important;
 	}
 	.comments-head {
 		display: flex;

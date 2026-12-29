@@ -2324,6 +2324,27 @@ html[data-theme='crimson'] .blueprint-spotlight-grid {
 	}
 }
 
+@media (hover: none), (pointer: coarse) {
+	/* 触摸/移动设备禁用会触发 SVG feTurbulence 彩色噪点泄露的 lineBoil 与位移滤镜 */
+	.schema-panel:hover::before,
+	.schema-panel:focus-within::before,
+	.schema-panel:hover::after,
+	.schema-panel:focus-within::after,
+	.pack-card:hover::before,
+	.pack-card:focus-within::before,
+	.btn:hover::after,
+	.btn:focus-visible::after,
+	.btn-primary::before,
+	.btn-primary:hover::before,
+	.schema-node-item:hover .node-reticle,
+	.schema-node-item:focus-within .node-reticle,
+	.node-ink-bloom,
+	.node-ink-core {
+		animation: none !important;
+		filter: none !important;
+	}
+}
+
 .sr-only {
 	border: 0;
 	padding: 0;
