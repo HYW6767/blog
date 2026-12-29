@@ -4,13 +4,22 @@ import type { CollectionEntry } from 'astro:content';
 import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import FormattedDate from '../components/FormattedDate.astro';
+import GiscusComments from '../components/GiscusComments.astro';
 import Header from '../components/Header.astro';
 import { SITE_TITLE } from '../consts';
 import { getNodeLabel, inferNodeKind } from '../utils/nodeKind';
 
-type Props = CollectionEntry<'blog'>['data'];
+type Props = CollectionEntry<'blog'>['data'] & { comments?: boolean };
 
-const { title, description, pubDate, updatedDate, heroImage, tags = [] } = Astro.props;
+const {
+	title,
+	description,
+	pubDate,
+	updatedDate,
+	heroImage,
+	tags = [],
+	comments = true,
+} = Astro.props;
 const nodeKind = inferNodeKind(tags);
 const nodeLabel = getNodeLabel(nodeKind);
 ---
@@ -158,6 +167,7 @@ const nodeLabel = getNodeLabel(nodeKind);
 					</div>
 				</div>
 			</article>
+			{comments && <GiscusComments />}
 		</main>
 		<Footer />
 	</body>
