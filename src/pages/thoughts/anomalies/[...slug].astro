@@ -1,0 +1,192 @@
+---
+import { type CollectionEntry, getCollection, render } from 'astro:content';
+import AnomalyCover from '../../../components/AnomalyCover.astro';
+import BaseHead from '../../../components/BaseHead.astro';
+import Footer from '../../../components/Footer.astro';
+import FormattedDate from '../../../components/FormattedDate.astro';
+import GiscusComments from '../../../components/GiscusComments.astro';
+import Header from '../../../components/Header.astro';
+import { SITE_TITLE } from '../../../consts';
+
+export async function getStaticPaths() {
+	const entries = await getCollection('anomalies');
+	return entries.map((entry) => ({
+		params: { slug: entry.id },
+		props: entry,
+	}));
+}
+
+type Props = CollectionEntry<'anomalies'>;
+
+const entry = Astro.props;
+const { Content } = await render(entry);
+const { code, name, riskLevel, quote, summary, observer, pubDate, pinned, coverImage, coverUrl } =
+	entry.data;
+---
+
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<BaseHead
+			title={`${code} · ${name} | 异想档案室 | ${SITE_TITLE}`}
+			description={summary}
+			image={coverImage}
+		/>
+		<style>
+			.back-bar {
+				margin-bottom: 1.25rem;
+			}
+			.back-link {
+				font-family: var(--font-mono);
+				font-size: 0.8rem;
+				letter-spacing: 0.08em;
+				color: var(--ink-muted);
+				text-decoration: none;
+			}
+			.back-link:hover {
+				color: var(--blueprint-light);
+			}
+			.article-card {
+				padding: 2rem 2.25rem;
+				border-left: 3px solid var(--risk-color, var(--border-strong));
+			}
+			.record-stats {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				justify-content: space-between;
+				gap: 0.85rem 1rem;
+				padding-bottom: 0.9rem;
+				border-bottom: 1px dashed var(--border);
+				margin-bottom: 1.35rem;
+			}
+			.code-group {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 0.55rem;
+			}
+			.anomaly-detail-code {
+				font-family: var(--font-mono);
+				font-size: 0.96rem;
+				font-weight: 800;
+				letter-spacing: 0.1em;
+				color: var(--risk-color, var(--blueprint-light));
+			}
+			.meta-right {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 0.75rem;
+				font-family: var(--font-mono);
+				font-size: 0.76rem;
+				color: var(--ink-muted);
+			}
+			.title h1 {
+				margin: 0 0 0.85rem;
+				font-size: 2rem;
+			}
+			.anomaly-quote-box {
+				margin: 0 0 0.95rem;
+				padding: 0.75rem 1rem;
+				border-left: 3px solid var(--risk-color, var(--accent-bright));
+				background: color-mix(in srgb, var(--risk-bg, var(--surface-subtle)) 60%, transparent);
+				font-family: var(--font-serif);
+				font-style: italic;
+				font-size: 1.02rem;
+				line-height: 1.65;
+				color: var(--ink-title);
+			}
+			.description {
+				margin: 0;
+				color: var(--ink-muted);
+				font-size: 0.95rem;
+			}
+			.prose {
+				color: var(--ink-body);
+			}
+			.prose :global(h2) {
+				margin-top: 2rem;
+				padding-left: 0.75rem;
+				border-left: 3px solid var(--risk-color, var(--accent-bright));
+			}
+			.prose :global(h3) {
+				margin-top: 1.5rem;
+			}
+			.prose :global(ul),
+			.prose :global(ol) {
+				padding-left: 1.4rem;
+				margin-bottom: 1.25em;
+			}
+			.prose :global(li) {
+				margin-bottom: 0.35rem;
+			}
+			.prose :global(img) {
+				display: block;
+				max-width: min(440px, 100%);
+				height: auto;
+				margin: 1.25rem auto;
+				border: 1px solid var(--border);
+				padding: 4px;
+				background: var(--bg-deep);
+			}
+			.prose :global(table) {
+				display: block;
+				width: 100%;
+				overflow-x: auto;
+			}
+			@media (max-width: 720px) {
+				.article-card {
+					padding: 1.35rem 1.2rem;
+				}
+				.title h1 {
+					font-size: 1.65rem;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<Header />
+		<main>
+			<div class="back-bar">
+				<a class="back-link" href="/thoughts/anomalies/">← RETURN // 异想档案室</a>
+			</div>
+			<article>
+				<div class="schema-panel article-card" data-risk={riskLevel}>
+					<header class="title">
+						<div class="record-stats">
+							<div class="code-group">
+								<span class="anomaly-detail-code">{code}</span>
+								<span class="risk-badge" data-risk={riskLevel}>{riskLevel}</span>
+								{pinned && <span class="pinned-badge">◆ 置顶</span>}
+							</div>
+							<div class="meta-right">
+								<span>✦ 观测员 / {observer}</span>
+								<FormattedDate date={pubDate} />
+							</div>
+						</div>
+						<h1>{name}</h1>
+						<blockquote class="anomaly-quote-box">“{quote}”</blockquote>
+						<p class="description">{summary}</p>
+						<AnomalyCover
+							code={code}
+							name={name}
+							riskLevel={riskLevel}
+							coverImage={coverImage}
+							coverUrl={coverUrl}
+							variant="detail"
+						/>
+					</header>
+					<div class="schema-divider" aria-hidden="true">
+						<span class="diamond"></span>
+					</div>
+					<div class="prose">
+						<Content />
+					</div>
+				</div>
+			</article>
+			<GiscusComments />
+		</main>
+		<Footer />
+	</body>
+</html>

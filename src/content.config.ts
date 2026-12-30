@@ -37,4 +37,21 @@ const projects = defineCollection({
 		}),
 });
 
-export const collections = { blog, projects };
+const anomalies = defineCollection({
+	loader: glob({ base: './src/content/anomalies', pattern: '**/*.{md,mdx}' }),
+	schema: ({ image }) =>
+		z.object({
+			code: z.string(),
+			name: z.string(),
+			riskLevel: z.enum(['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH']),
+			quote: z.string(),
+			summary: z.string(),
+			observer: z.string().default('HYW'),
+			pubDate: z.coerce.date(),
+			pinned: z.boolean().default(false),
+			coverImage: z.optional(image()),
+			coverUrl: z.string().url().optional(),
+		}),
+});
+
+export const collections = { blog, projects, anomalies };

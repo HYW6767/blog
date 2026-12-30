@@ -1,0 +1,1285 @@
+---
+import { getCollection } from 'astro:content';
+import AnomalyCover from '../../../components/AnomalyCover.astro';
+import BaseHead from '../../../components/BaseHead.astro';
+import Footer from '../../../components/Footer.astro';
+import Header from '../../../components/Header.astro';
+import { SITE_TITLE } from '../../../consts';
+
+const anomalies = (await getCollection('anomalies')).sort(
+	(a, b) =>
+		Number(Boolean(b.data.pinned)) - Number(Boolean(a.data.pinned)) ||
+		b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
+
+const REVIEW_QUEUE_URL =
+	'https://github.com/HYW6767/blog/issues?q=is%3Aissue+is%3Aopen+label%3Aanomaly';
+const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
+---
+
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<BaseHead
+			title={`异想录入台 | ${SITE_TITLE}`}
+			description="遵循《脑叶公司》编号规则的异想体共创录入台与收容档案墙"
+		/>
+		<style>
+			.back-bar {
+				margin-bottom: 1.15rem;
+			}
+			.back-link {
+				font-family: var(--font-mono);
+				font-size: 0.8rem;
+				letter-spacing: 0.08em;
+				color: var(--ink-muted);
+				text-decoration: none;
+			}
+			.back-link:hover {
+				color: var(--blueprint-light);
+			}
+			.workbench-head {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: flex-end;
+				justify-content: space-between;
+				gap: 1rem 1.5rem;
+				margin-bottom: 1.65rem;
+			}
+			.workbench-head-left {
+				flex: 1 1 340px;
+			}
+			.workbench-head h1 {
+				margin: 0.2rem 0 0.45rem;
+			}
+			.workbench-head p {
+				margin: 0;
+				color: var(--ink-muted);
+				font-size: 0.94rem;
+			}
+
+			/* ===== 双栏所见即所得录入台 ===== */
+			.workbench-grid {
+				display: grid;
+				grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+				gap: 1.35rem;
+				align-items: start;
+				margin-bottom: 2.5rem;
+			}
+			.editor-panel,
+			.preview-panel {
+				padding: 1.35rem 1.45rem;
+			}
+			.panel-bar {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 0.6rem;
+				padding-bottom: 0.65rem;
+				margin-bottom: 1rem;
+				border-bottom: 1px dashed var(--border);
+				font-family: var(--font-mono);
+				font-size: 0.72rem;
+				letter-spacing: 0.1em;
+				color: var(--ink-muted);
+			}
+			.draft-saved-tag {
+				font-size: 0.66rem;
+				color: var(--mint);
+			}
+
+			.field-group {
+				margin-bottom: 1rem;
+			}
+			.field-label {
+				display: block;
+				margin-bottom: 0.38rem;
+				font-family: var(--font-mono);
+				font-size: 0.72rem;
+				letter-spacing: 0.08em;
+				color: var(--ink-title);
+			}
+			.field-label .req {
+				color: var(--danger, #ff4d5e);
+				margin-left: 0.2rem;
+			}
+			.field-input,
+			.field-select,
+			.field-textarea {
+				width: 100%;
+				padding: 0.52rem 0.68rem;
+				font-family: var(--font-sans);
+				font-size: 0.9rem;
+				line-height: 1.5;
+				color: var(--ink-title);
+				background: var(--bg-deep);
+				border: 1px solid var(--border);
+				outline: none;
+				transition: border-color 140ms ease-out;
+			}
+			.field-input:focus,
+			.field-select:focus,
+			.field-textarea:focus {
+				border-color: var(--blueprint-light);
+			}
+			.field-textarea {
+				min-height: 168px;
+				resize: vertical;
+				font-family: var(--font-mono);
+				font-size: 0.82rem;
+				line-height: 1.62;
+			}
+
+			/* 编号构造器 */
+			.code-builder-row {
+				display: grid;
+				grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) 74px auto;
+				gap: 0.45rem;
+				align-items: center;
+			}
+			.code-serial-input {
+				text-align: center;
+				font-family: var(--font-mono);
+				font-weight: 700;
+				letter-spacing: 0.08em;
+			}
+			.code-random-btn {
+				padding: 0.5rem 0.68rem;
+				font-family: var(--font-mono);
+				font-size: 0.74rem;
+				color: var(--ink-title);
+				background: var(--surface-subtle);
+				border: 1px solid var(--border);
+				cursor: var(--cursor-pointer, pointer);
+				white-space: nowrap;
+				transition: border-color 140ms ease-out, color 140ms ease-out;
+			}
+			.code-random-btn:hover {
+				border-color: var(--amber);
+				color: var(--amber);
+			}
+			.code-readout {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 0.6rem;
+				margin-top: 0.55rem;
+				padding: 0.48rem 0.7rem;
+				border: 1px dashed var(--border-strong);
+				background: var(--surface-subtle);
+			}
+			.code-readout-val {
+				font-family: var(--font-mono);
+				font-size: 0.96rem;
+				font-weight: 800;
+				letter-spacing: 0.12em;
+				color: var(--blueprint-light);
+			}
+			.code-readout-desc {
+				font-size: 0.78rem;
+				color: var(--ink-muted);
+			}
+
+			/* 危险等级单选按钮组 */
+			.risk-radio-group {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.42rem;
+			}
+			.risk-radio-label {
+				position: relative;
+				cursor: var(--cursor-pointer, pointer);
+			}
+			.risk-radio-label input {
+				position: absolute;
+				opacity: 0;
+				pointer-events: none;
+			}
+			.risk-radio-pill {
+				display: inline-flex;
+				align-items: center;
+				padding: 0.28rem 0.62rem;
+				font-family: var(--font-mono);
+				font-size: 0.72rem;
+				font-weight: 800;
+				letter-spacing: 0.08em;
+				color: var(--risk-color);
+				background: transparent;
+				border: 1px solid var(--risk-border);
+				opacity: 0.62;
+				transition: opacity 140ms ease-out, background-color 140ms ease-out, box-shadow 140ms ease-out;
+			}
+			.risk-radio-label input:checked + .risk-radio-pill {
+				opacity: 1;
+				background: var(--risk-bg);
+				border-color: var(--risk-color);
+				box-shadow: 0 0 10px color-mix(in srgb, var(--risk-color) 28%, transparent);
+			}
+			.risk-radio-label input:focus-visible + .risk-radio-pill {
+				outline: 2px solid var(--risk-color);
+				outline-offset: 2px;
+			}
+
+			.field-row-2 {
+				display: grid;
+				grid-template-columns: repeat(2, minmax(0, 1fr));
+				gap: 0.75rem;
+			}
+
+			.form-actions {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 0.6rem;
+				margin-top: 1.15rem;
+			}
+			.form-feedback {
+				margin: 0.65rem 0 0;
+				font-family: var(--font-mono);
+				font-size: 0.74rem;
+				color: var(--amber);
+			}
+
+			/* ===== 右侧实时预览卡 ===== */
+			.preview-sticky {
+				position: sticky;
+				top: 84px;
+			}
+			.preview-card {
+				padding: 1.3rem 1.35rem;
+				border: 1px solid var(--risk-border, var(--border-strong));
+				border-left: 3px solid var(--risk-color, var(--blueprint-light));
+				background: linear-gradient(
+					135deg,
+					color-mix(in srgb, var(--risk-bg, var(--surface-subtle)) 68%, transparent) 0%,
+					var(--bg-deep) 75%
+				);
+				transition: border-color 180ms ease-out;
+			}
+			.preview-head {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 0.5rem;
+				padding-bottom: 0.55rem;
+				margin-bottom: 0.75rem;
+				border-bottom: 1px dashed var(--border);
+			}
+			.preview-code {
+				font-family: var(--font-mono);
+				font-size: 0.88rem;
+				font-weight: 800;
+				letter-spacing: 0.1em;
+				color: var(--risk-color, var(--blueprint-light));
+			}
+			.cover-input-row {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.45rem;
+				align-items: center;
+			}
+			.cover-input-row .field-input {
+				flex: 1 1 180px;
+				min-width: 0;
+			}
+			.preview-cover {
+				position: relative;
+				width: 100%;
+				aspect-ratio: 16 / 9;
+				overflow: hidden;
+				margin-bottom: 0.82rem;
+				border: 1px solid var(--border);
+				background: var(--bg-deep);
+			}
+			.preview-cover-backdrop {
+				position: absolute;
+				inset: 0;
+				width: 100%;
+				height: 100%;
+				object-fit: cover;
+				filter: blur(18px) brightness(0.38) saturate(1.15);
+				transform: scale(1.15);
+				pointer-events: none;
+				z-index: 0;
+			}
+			.preview-cover-img {
+				position: relative;
+				z-index: 1;
+				display: block;
+				width: 100%;
+				height: 100%;
+				object-fit: contain;
+			}
+			.preview-cover-fallback {
+				width: 100%;
+				height: 100%;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				gap: 0.2rem;
+				color: var(--risk-color, var(--blueprint-light));
+				background-image:
+					linear-gradient(to right, var(--bg-grid) 1px, transparent 1px),
+					linear-gradient(to bottom, var(--bg-grid) 1px, transparent 1px);
+				background-size: 28px 28px;
+			}
+			.preview-cover-fallback svg {
+				width: 66%;
+				max-width: 220px;
+				height: auto;
+			}
+			.preview-cover-fallback span {
+				font-family: var(--font-mono);
+				font-size: 0.56rem;
+				letter-spacing: 0.14em;
+				color: var(--ink-muted);
+				opacity: 0.72;
+			}
+			.preview-cover-cam {
+				position: absolute;
+				top: 7px;
+				left: 9px;
+				padding: 1px 6px;
+				font-family: var(--font-mono);
+				font-size: 0.58rem;
+				font-weight: 700;
+				letter-spacing: 0.1em;
+				color: #f6eef0;
+				background: rgba(8, 10, 16, 0.62);
+				border: 1px solid rgba(255, 255, 255, 0.2);
+				pointer-events: none;
+			}
+			.preview-name {
+				margin: 0 0 0.5rem;
+				font-size: 1.35rem;
+				color: var(--ink-title);
+			}
+			.preview-quote {
+				margin: 0 0 0.75rem;
+				padding: 0.45rem 0.75rem;
+				border-left: 2px solid var(--risk-color, var(--border-strong));
+				background: color-mix(in srgb, var(--risk-bg, transparent) 45%, transparent);
+				font-family: var(--font-serif);
+				font-style: italic;
+				font-size: 0.9rem;
+				line-height: 1.58;
+				color: var(--ink-title);
+			}
+			.preview-summary {
+				margin: 0 0 0.85rem;
+				font-size: 0.88rem;
+				line-height: 1.62;
+				color: var(--ink-body);
+			}
+			.preview-body {
+				padding-top: 0.7rem;
+				border-top: 1px dashed var(--border);
+				font-size: 0.86rem;
+				line-height: 1.66;
+				color: var(--ink-body);
+			}
+			.preview-body :global(h2),
+			.preview-body :global(h3) {
+				margin: 0.75rem 0 0.35rem;
+				font-size: 0.96rem;
+				color: var(--ink-title);
+			}
+			.preview-body :global(p) {
+				margin: 0 0 0.5rem;
+			}
+			.preview-body :global(ul) {
+				margin: 0.25rem 0 0.6rem;
+				padding-left: 1.2rem;
+			}
+			.preview-body :global(blockquote) {
+				margin: 0.4rem 0;
+				padding-left: 0.65rem;
+				border-left: 2px solid var(--risk-border, var(--border));
+				color: var(--ink-muted);
+			}
+			.preview-body :global(code) {
+				font-size: 0.78rem;
+				padding: 0.05rem 0.28rem;
+				background: var(--surface-subtle);
+			}
+			.preview-foot {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 0.5rem;
+				margin-top: 0.9rem;
+				padding-top: 0.5rem;
+				border-top: 1px dashed var(--border);
+				font-family: var(--font-mono);
+				font-size: 0.7rem;
+				color: var(--ink-muted);
+			}
+
+			/* ===== 已收容档案墙 ===== */
+			.wall-head {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				justify-content: space-between;
+				gap: 0.8rem 1rem;
+				margin-bottom: 1.15rem;
+			}
+			.wall-head h2 {
+				margin: 0;
+				font-size: 1.28rem;
+			}
+			.wall-filters {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.4rem;
+			}
+			.wall-filter-btn {
+				padding: 0.24rem 0.6rem;
+				font-family: var(--font-mono);
+				font-size: 0.68rem;
+				font-weight: 700;
+				letter-spacing: 0.08em;
+				color: var(--ink-muted);
+				background: var(--surface);
+				border: 1px solid var(--border);
+				cursor: var(--cursor-pointer, pointer);
+				transition: border-color 140ms ease-out, color 140ms ease-out, background-color 140ms ease-out;
+			}
+			.wall-filter-btn:hover {
+				color: var(--ink-title);
+				border-color: var(--blueprint-light);
+			}
+			.wall-filter-btn.is-active {
+				color: var(--risk-color, var(--blueprint-light));
+				border-color: var(--risk-color, var(--border-strong));
+				background: var(--risk-bg, var(--accent-soft));
+			}
+			.anomalies-grid {
+				display: grid;
+				grid-template-columns: repeat(2, minmax(0, 1fr));
+				gap: 1.25rem;
+				list-style: none;
+				margin: 0;
+				padding: 0;
+			}
+			.anomaly-card {
+				display: flex;
+				flex-direction: column;
+				height: 100%;
+				padding: 1.2rem 1.3rem 1.1rem;
+				text-decoration: none;
+				color: inherit;
+				border-left: 3px solid var(--risk-color, var(--border-strong));
+				transition: border-color 180ms ease-out, transform 180ms ease-out, background-color 180ms ease-out;
+			}
+			.anomaly-card:hover {
+				border-color: var(--risk-color, var(--amber));
+				background: var(--surface-hover);
+				transform: translateY(-2px);
+			}
+			.anomaly-card-head {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				justify-content: space-between;
+				gap: 0.45rem;
+				padding-bottom: 0.5rem;
+				margin-bottom: 0.65rem;
+				border-bottom: 1px dashed var(--border);
+			}
+			.anomaly-code {
+				font-family: var(--font-mono);
+				font-size: 0.8rem;
+				font-weight: 800;
+				letter-spacing: 0.08em;
+				color: var(--risk-color, var(--blueprint-light));
+			}
+			.anomaly-badges {
+				display: inline-flex;
+				align-items: center;
+				gap: 0.35rem;
+			}
+			.anomaly-name {
+				margin: 0 0 0.4rem;
+				font-size: 1.18rem;
+				color: var(--ink-title);
+			}
+			.anomaly-quote {
+				margin: 0 0 0.48rem;
+				padding-left: 0.6rem;
+				border-left: 2px solid var(--risk-border, var(--border));
+				font-family: var(--font-serif);
+				font-style: italic;
+				font-size: 0.86rem;
+				color: var(--ink-title);
+				opacity: 0.92;
+			}
+			.anomaly-summary {
+				margin: 0 0 0.85rem;
+				font-size: 0.86rem;
+				line-height: 1.6;
+				color: var(--ink-body);
+				flex: 1;
+			}
+			.anomaly-foot {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				font-family: var(--font-mono);
+				font-size: 0.68rem;
+				color: var(--ink-muted);
+				padding-top: 0.45rem;
+				border-top: 1px dashed var(--border);
+			}
+			.wall-empty {
+				padding: 2rem 1.2rem;
+				text-align: center;
+				font-family: var(--font-mono);
+				font-size: 0.8rem;
+				color: var(--ink-muted);
+				border-style: dashed;
+			}
+
+			@media (max-width: 860px) {
+				.workbench-grid {
+					grid-template-columns: 1fr;
+				}
+				.preview-sticky {
+					position: static;
+				}
+			}
+			@media (max-width: 720px) {
+				.code-builder-row {
+					grid-template-columns: 1fr 1fr;
+				}
+				.field-row-2,
+				.anomalies-grid {
+					grid-template-columns: 1fr;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<Header />
+		<main style="max-width: 1040px; width: calc(100% - 2rem);">
+			<div class="back-bar">
+				<a class="back-link" href="/thoughts">← 返回异想</a>
+			</div>
+			<div class="workbench-head">
+				<div class="workbench-head-left">
+					<div class="schema-kicker">
+						<span class="dot" aria-hidden="true"></span>
+						<span>ABNORMALITY // 异想录入台</span>
+					</div>
+					<h1>异想体收容录入台</h1>
+					<p>在线编写你的原创异想体档案，右侧实时预览收容卡片。提交后通过 GitHub Issue 审核并入库。</p>
+				</div>
+				<a
+					class="btn"
+					href={REVIEW_QUEUE_URL}
+					target="_blank"
+					rel="noopener noreferrer"
+				>
+					投稿审核队列 ↗
+				</a>
+			</div>
+
+			<div class="workbench-grid" id="anomaly-workbench">
+				<!-- 左侧录入表单 -->
+				<section class="schema-panel editor-panel" aria-label="异想体档案录入表单">
+					<div class="panel-bar">
+						<span>EDITOR // 录入参数</span>
+						<span class="draft-saved-tag" id="anomaly-save-status">本地草稿已就绪</span>
+					</div>
+
+					<div class="field-group">
+						<span class="field-label">标准编号构造器（专属前缀 S × 形态 × 流水号）</span>
+						<div class="code-builder-row">
+							<select id="abn-origin" class="field-select" aria-label="站点专属前缀" disabled>
+								<option value="S" selected>S · Schema 站点共创</option>
+							</select>
+							<select id="abn-form" class="field-select" aria-label="形态分类">
+								<option value="01">01 · 人形/类人</option>
+								<option value="02">02 · 动物/兽类</option>
+								<option value="03">03 · 宗教/神性</option>
+								<option value="04">04 · 无生命物件</option>
+								<option value="05">05 · 机械/人造物</option>
+								<option value="06" selected>06 · 抽象概念/聚合体</option>
+								<option value="09">09 · 工具型</option>
+							</select>
+							<input
+								id="abn-serial"
+								type="text"
+								maxlength="2"
+								inputmode="numeric"
+								value="01"
+								class="field-input code-serial-input"
+								aria-label="两位流水号"
+							/>
+							<button type="button" id="abn-random-serial" class="code-random-btn">🎲 随机</button>
+						</div>
+						<div class="code-readout">
+							<span class="code-readout-val" id="abn-code-output">S-06-01</span>
+							<span class="code-readout-desc" id="abn-code-desc">Schema 站点共创 · 抽象概念/聚合体 · 第 01 号</span>
+						</div>
+						<p style="margin: 0.42rem 0 0; font-size: 0.74rem; color: var(--ink-muted);">
+							注：脑叶原作归档沿用 F / T / O / D，本站访客共创统一使用 S（Schema）前缀以作区分。
+						</p>
+					</div>
+
+					<div class="field-group">
+						<span class="field-label">危险等级（RISK LEVEL）</span>
+						<div class="risk-radio-group" role="radiogroup" aria-label="选择危险等级">
+							{RISK_LEVELS.map((level) => (
+								<label class="risk-radio-label" data-risk={level}>
+									<input
+										type="radio"
+										name="abn-risk"
+										value={level}
+										checked={level === 'HE'}
+									/>
+									<span class="risk-radio-pill">{level}</span>
+								</label>
+							))}
+						</div>
+					</div>
+
+					<div class="field-row-2">
+						<div class="field-group">
+							<label class="field-label" for="abn-name">异想体代号<span class="req">*</span></label>
+							<input
+								id="abn-name"
+								type="text"
+								class="field-input"
+								placeholder="例如：回声时钟"
+							/>
+						</div>
+						<div class="field-group">
+							<label class="field-label" for="abn-observer">观测员署名</label>
+							<input
+								id="abn-observer"
+								type="text"
+								class="field-input"
+								placeholder="匿名观测员"
+							/>
+						</div>
+					</div>
+
+					<div class="field-group">
+						<label class="field-label" for="abn-quote">灵魂题记 / 引语</label>
+						<input
+							id="abn-quote"
+							type="text"
+							class="field-input"
+							placeholder="一句话捕捉它最令人战栗或着迷的本质……"
+						/>
+					</div>
+
+					<div class="field-group">
+						<label class="field-label" for="abn-summary">一句话现象概述</label>
+						<input
+							id="abn-summary"
+							type="text"
+							class="field-input"
+							placeholder="简述它在收容室中呈现的外观或核心异常现象"
+						/>
+					</div>
+
+					<div class="field-group">
+						<label class="field-label" for="abn-cover-url">收容观测封面图（可选）</label>
+						<div class="cover-input-row">
+							<input
+								id="abn-cover-url"
+								type="url"
+								class="field-input"
+								placeholder="https://... 粘贴图片链接，或点右侧本地预览"
+							/>
+							<label class="code-random-btn" for="abn-cover-file">📁 本地预览</label>
+							<input id="abn-cover-file" type="file" accept="image/*" hidden />
+							<button type="button" id="abn-cover-clear" class="code-random-btn" hidden>清除</button>
+						</div>
+						<p style="margin: 0.38rem 0 0; font-size: 0.72rem; color: var(--ink-muted);">
+							留空自动显示蓝图收容封印图；使用本地图片预览时，提交后把图片直接拖进打开的 GitHub Issue 即可。
+						</p>
+					</div>
+
+					<div class="field-group">
+						<label class="field-label" for="abn-body">详细观测与收容守则（Markdown）</label>
+						<textarea
+							id="abn-body"
+							class="field-textarea"
+							placeholder="## 外观与现象观测&#10;描述它的外观、声音与异象……&#10;&#10;## 管理与应对守则&#10;- 第一条守则&#10;- 第二条守则"
+						></textarea>
+					</div>
+
+					<div class="form-actions">
+						<button type="button" class="btn btn-primary" id="abn-submit-issue">
+							提交收容申请 ↗
+						</button>
+						<button type="button" class="btn" id="abn-copy-md">复制 Markdown</button>
+						<button type="button" class="btn" id="abn-clear-draft">清空草稿</button>
+					</div>
+					<p class="form-feedback" id="abn-feedback" hidden></p>
+				</section>
+
+				<!-- 右侧实时预览卡 -->
+				<aside class="schema-panel preview-panel preview-sticky" aria-label="档案实时预览">
+					<div class="panel-bar">
+						<span>PREVIEW // 档案卡实时预览</span>
+						<span id="abn-preview-status">WYSIWYG</span>
+					</div>
+					<div class="preview-card" id="abn-preview-card" data-risk="HE">
+						<div class="preview-head">
+							<span class="preview-code" id="abn-preview-code">S-06-01</span>
+							<span class="risk-badge" id="abn-preview-risk" data-risk="HE">HE</span>
+						</div>
+						<div class="preview-cover" id="abn-preview-cover" data-risk="HE">
+							<div class="preview-cover-fallback" id="abn-preview-cover-fallback" aria-hidden="true">
+								<svg viewBox="0 0 320 180" fill="none">
+									<circle cx="160" cy="86" r="56" stroke="currentColor" stroke-opacity="0.28" stroke-dasharray="4 5" />
+									<polygon points="160,34 198,48 214,86 198,124 160,138 122,124 106,86 122,48" stroke="currentColor" stroke-opacity="0.62" stroke-width="1.2" />
+									<polygon points="160,52 194,86 160,120 126,86" stroke="currentColor" stroke-width="1.4" fill="currentColor" fill-opacity="0.1" />
+									<rect x="155" y="81" width="10" height="10" transform="rotate(45 160 86)" fill="currentColor" />
+								</svg>
+								<span>NO VISUAL FEED // CONTAINMENT SEAL</span>
+							</div>
+							<img id="abn-preview-cover-backdrop" class="preview-cover-backdrop" alt="" aria-hidden="true" referrerpolicy="no-referrer" hidden />
+							<img id="abn-preview-cover-img" class="preview-cover-img" alt="封面预览" referrerpolicy="no-referrer" hidden />
+							<span class="preview-cover-cam" id="abn-preview-cover-cam">CAM // S-06-01</span>
+						</div>
+						<h2 class="preview-name" id="abn-preview-name">未命名异想体</h2>
+						<p class="preview-quote" id="abn-preview-quote">“在此处填入你的灵魂题记……”</p>
+						<p class="preview-summary" id="abn-preview-summary">
+							在此填写一句话现象概述，右侧会实时同步呈现。
+						</p>
+						<div class="preview-body" id="abn-preview-body"></div>
+						<div class="preview-foot">
+							<span id="abn-preview-observer">✦ 观测员 / 匿名观测员</span>
+							<span id="abn-preview-date">TODAY</span>
+						</div>
+					</div>
+				</aside>
+			</div>
+
+			<!-- 下方已收容档案墙 -->
+			<section aria-label="已收容异想体档案墙">
+				<div class="wall-head">
+					<h2>已收容档案墙（{anomalies.length}）</h2>
+					<div class="wall-filters" id="anomaly-wall-filters" role="group" aria-label="按危险等级筛选">
+						<button type="button" class="wall-filter-btn is-active" data-filter-risk="ALL">全部</button>
+						{RISK_LEVELS.map((level) => (
+							<button
+								type="button"
+								class="wall-filter-btn"
+								data-filter-risk={level}
+								data-risk={level}
+							>
+								{level}
+							</button>
+						))}
+					</div>
+				</div>
+
+				<ul class="anomalies-grid" id="anomaly-wall-grid">
+					{anomalies.map((item) => (
+						<li class="anomaly-wall-item" data-item-risk={item.data.riskLevel}>
+							<a
+								class="schema-panel anomaly-card"
+								href={`/thoughts/anomalies/${item.id}/`}
+								data-risk={item.data.riskLevel}
+							>
+								<div class="anomaly-card-head">
+									<span class="anomaly-code">{item.data.code}</span>
+									<span class="anomaly-badges">
+										{item.data.pinned && <span class="pinned-badge">◆ 置顶</span>}
+										<span class="risk-badge" data-risk={item.data.riskLevel}>
+											{item.data.riskLevel}
+										</span>
+									</span>
+								</div>
+								<AnomalyCover
+									code={item.data.code}
+									name={item.data.name}
+									riskLevel={item.data.riskLevel}
+									coverImage={item.data.coverImage}
+									coverUrl={item.data.coverUrl}
+									variant="card"
+								/>
+								<h3 class="anomaly-name">{item.data.name}</h3>
+								<p class="anomaly-quote">“{item.data.quote}”</p>
+								<p class="anomaly-summary">{item.data.summary}</p>
+								<div class="anomaly-foot">
+									<span>✦ 观测员 / {item.data.observer}</span>
+									<span>查阅档案 →</span>
+								</div>
+							</a>
+						</li>
+					))}
+				</ul>
+				<div class="schema-panel wall-empty" id="anomaly-wall-empty" hidden>
+					当前危险等级下暂无已收容档案，欢迎在上方录入台提交第一份样本。
+				</div>
+			</section>
+		</main>
+		<Footer />
+
+		<script is:inline>
+			(() => {
+				const DRAFT_KEY = 'schema_anomaly_draft_v1';
+				const ISSUE_BASE = 'https://github.com/HYW6767/blog/issues/new';
+				const ORIGIN_LABELS = {
+					S: 'Schema 站点共创',
+				};
+				const FORM_LABELS = {
+					'01': '人形/类人',
+					'02': '动物/兽类',
+					'03': '宗教/神性',
+					'04': '无生命物件',
+					'05': '机械/人造物',
+					'06': '抽象概念/聚合体',
+					'09': '工具型',
+				};
+
+				const escapeHtml = (str) =>
+					String(str || '')
+						.replace(/&/g, '&amp;')
+						.replace(/</g, '&lt;')
+						.replace(/>/g, '&gt;')
+						.replace(/"/g, '&quot;');
+
+				const renderInline = (text) =>
+					escapeHtml(text)
+						.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+						.replace(/`([^`]+)`/g, '<code>$1</code>');
+
+				const renderLightMarkdown = (raw) => {
+					const text = String(raw || '').trim();
+					if (!text) return '<p style="color: var(--ink-muted);">（可在左侧补充详细观测与收容守则……）</p>';
+					const lines = text.split(/\r?\n/);
+					const out = [];
+					let inList = false;
+					const closeList = () => {
+						if (inList) {
+							out.push('</ul>');
+							inList = false;
+						}
+					};
+					for (const line of lines) {
+						const trimmed = line.trim();
+						if (!trimmed) {
+							closeList();
+							continue;
+						}
+						if (trimmed.startsWith('### ')) {
+							closeList();
+							out.push(`<h3>${renderInline(trimmed.slice(4))}</h3>`);
+						} else if (trimmed.startsWith('## ')) {
+							closeList();
+							out.push(`<h2>${renderInline(trimmed.slice(3))}</h2>`);
+						} else if (trimmed.startsWith('> ')) {
+							closeList();
+							out.push(`<blockquote>${renderInline(trimmed.slice(2))}</blockquote>`);
+						} else if (/^[-*]\s+/.test(trimmed)) {
+							if (!inList) {
+								out.push('<ul>');
+								inList = true;
+							}
+							out.push(`<li>${renderInline(trimmed.replace(/^[-*]\s+/, ''))}</li>`);
+						} else {
+							closeList();
+							out.push(`<p>${renderInline(trimmed)}</p>`);
+						}
+					}
+					closeList();
+					return out.join('');
+				};
+
+				const todayStr = () => {
+					const d = new Date();
+					const y = d.getFullYear();
+					const m = String(d.getMonth() + 1).padStart(2, '0');
+					const day = String(d.getDate()).padStart(2, '0');
+					return `${y}-${m}-${day}`;
+				};
+
+				const initAnomalyWorkbench = () => {
+					if (window.__anomalyEditorCleanup) {
+						window.__anomalyEditorCleanup();
+					}
+					const rootEl = document.getElementById('anomaly-workbench');
+					if (!rootEl) return;
+
+					const originEl = document.getElementById('abn-origin');
+					const formEl = document.getElementById('abn-form');
+					const serialEl = document.getElementById('abn-serial');
+					const randomBtn = document.getElementById('abn-random-serial');
+					const codeOutEl = document.getElementById('abn-code-output');
+					const codeDescEl = document.getElementById('abn-code-desc');
+					const nameEl = document.getElementById('abn-name');
+					const observerEl = document.getElementById('abn-observer');
+					const quoteEl = document.getElementById('abn-quote');
+					const summaryEl = document.getElementById('abn-summary');
+					const coverUrlEl = document.getElementById('abn-cover-url');
+					const coverFileEl = document.getElementById('abn-cover-file');
+					const coverClearBtn = document.getElementById('abn-cover-clear');
+					const bodyEl = document.getElementById('abn-body');
+					const saveStatusEl = document.getElementById('anomaly-save-status');
+					const feedbackEl = document.getElementById('abn-feedback');
+					const submitBtn = document.getElementById('abn-submit-issue');
+					const copyBtn = document.getElementById('abn-copy-md');
+					const clearBtn = document.getElementById('abn-clear-draft');
+
+					const previewCard = document.getElementById('abn-preview-card');
+					const previewCode = document.getElementById('abn-preview-code');
+					const previewRisk = document.getElementById('abn-preview-risk');
+					const previewName = document.getElementById('abn-preview-name');
+					const previewQuote = document.getElementById('abn-preview-quote');
+					const previewSummary = document.getElementById('abn-preview-summary');
+					const previewBody = document.getElementById('abn-preview-body');
+					const previewObserver = document.getElementById('abn-preview-observer');
+					const previewCover = document.getElementById('abn-preview-cover');
+					const previewCoverBackdrop = document.getElementById('abn-preview-cover-backdrop');
+					const previewCoverImg = document.getElementById('abn-preview-cover-img');
+					const previewCoverFallback = document.getElementById('abn-preview-cover-fallback');
+					const previewCoverCam = document.getElementById('abn-preview-cover-cam');
+					const previewDate = document.getElementById('abn-preview-date');
+					let localCoverObjectUrl = '';
+					let localCoverFileName = '';
+
+					const revokeLocalCover = () => {
+						if (localCoverObjectUrl) {
+							URL.revokeObjectURL(localCoverObjectUrl);
+							localCoverObjectUrl = '';
+						}
+						localCoverFileName = '';
+						if (coverFileEl instanceof HTMLInputElement) coverFileEl.value = '';
+						if (coverClearBtn) coverClearBtn.hidden = true;
+					};
+
+					const filtersWrap = document.getElementById('anomaly-wall-filters');
+					const wallGrid = document.getElementById('anomaly-wall-grid');
+					const wallEmpty = document.getElementById('anomaly-wall-empty');
+
+					if (previewDate) previewDate.textContent = todayStr().replace(/-/g, '.');
+
+					const getRisk = () => {
+						const checked = document.querySelector('input[name="abn-risk"]:checked');
+						return checked instanceof HTMLInputElement ? checked.value : 'HE';
+					};
+
+					const normalizeSerial = (val) => {
+						const digits = String(val || '').replace(/\D/g, '').slice(0, 2);
+						if (!digits) return '01';
+						const num = Math.max(1, Math.min(99, parseInt(digits, 10) || 1));
+						return String(num).padStart(2, '0');
+					};
+
+					const readData = () => {
+						const origin = 'S';
+						const form = formEl instanceof HTMLSelectElement ? formEl.value : '06';
+						const serial = normalizeSerial(serialEl instanceof HTMLInputElement ? serialEl.value : '01');
+						const code = `${origin}-${form}-${serial}`;
+						const risk = getRisk();
+						const name = nameEl instanceof HTMLInputElement ? nameEl.value.trim() : '';
+						const observer = (observerEl instanceof HTMLInputElement ? observerEl.value.trim() : '') || '匿名观测员';
+						const quote = quoteEl instanceof HTMLInputElement ? quoteEl.value.trim() : '';
+						const summary = summaryEl instanceof HTMLInputElement ? summaryEl.value.trim() : '';
+						const coverUrl = coverUrlEl instanceof HTMLInputElement ? coverUrlEl.value.trim() : '';
+						const body = bodyEl instanceof HTMLTextAreaElement ? bodyEl.value.trim() : '';
+						return { origin, form, serial, code, risk, name, observer, quote, summary, coverUrl, body };
+					};
+
+					const isValidHttpUrl = (u) => /^https?:\/\//i.test(String(u || '').trim());
+
+					const yamlEsc = (s) => String(s || '').replace(/'/g, "''");
+
+					const buildMarkdown = (d) => {
+						const lines = [
+							'---',
+							`code: '${yamlEsc(d.code)}'`,
+							`name: '${yamlEsc(d.name || '未命名异想体')}'`,
+							`riskLevel: '${d.risk}'`,
+							`quote: '${yamlEsc(d.quote || '……')}'`,
+							`summary: '${yamlEsc(d.summary || '待补充现象概述。')}'`,
+							`observer: '${yamlEsc(d.observer)}'`,
+							`pubDate: '${todayStr()}'`,
+							'pinned: false',
+						];
+						if (isValidHttpUrl(d.coverUrl)) {
+							lines.push(`coverUrl: '${yamlEsc(d.coverUrl)}'`);
+						} else if (localCoverObjectUrl) {
+							lines.push(`# coverImage: '../../assets/anomalies/待博主归档图片'`);
+						}
+						lines.push('---', '', d.body || '## 外观与现象观测\n\n待补充……', '');
+						return lines.join('\n');
+					};
+
+					const syncCoverPreview = (d) => {
+						if (previewCover) previewCover.setAttribute('data-risk', d.risk);
+						if (previewCoverCam) previewCoverCam.textContent = `CAM // ${d.code}`;
+						const candidate = localCoverObjectUrl || (isValidHttpUrl(d.coverUrl) ? d.coverUrl : '');
+						if (!previewCoverImg || !previewCoverFallback) return;
+						if (candidate) {
+							if (previewCoverBackdrop) {
+								if (previewCoverBackdrop.getAttribute('src') !== candidate) {
+									previewCoverBackdrop.setAttribute('src', candidate);
+								}
+								previewCoverBackdrop.hidden = false;
+							}
+							if (previewCoverImg.getAttribute('src') !== candidate) {
+								previewCoverImg.setAttribute('src', candidate);
+							}
+							previewCoverImg.hidden = false;
+							previewCoverFallback.hidden = true;
+						} else {
+							if (previewCoverBackdrop) {
+								previewCoverBackdrop.removeAttribute('src');
+								previewCoverBackdrop.hidden = true;
+							}
+							previewCoverImg.removeAttribute('src');
+							previewCoverImg.hidden = true;
+							previewCoverFallback.hidden = false;
+						}
+					};
+
+					const updatePreview = () => {
+						const d = readData();
+						if (codeOutEl) codeOutEl.textContent = d.code;
+						if (codeDescEl) {
+							codeDescEl.textContent = `${ORIGIN_LABELS[d.origin] || '未知起源'} · ${FORM_LABELS[d.form] || '未知形态'} · 第 ${d.serial} 号`;
+						}
+						if (previewCard) previewCard.setAttribute('data-risk', d.risk);
+						if (previewCode) previewCode.textContent = d.code;
+						if (previewRisk) {
+							previewRisk.textContent = d.risk;
+							previewRisk.setAttribute('data-risk', d.risk);
+						}
+						if (previewName) previewName.textContent = d.name || '未命名异想体';
+						if (previewQuote) previewQuote.textContent = `“${d.quote || '在此处填入你的灵魂题记……'}”`;
+						if (previewSummary) {
+							previewSummary.textContent = d.summary || '在此填写一句话现象概述，右侧会实时同步呈现。';
+						}
+						if (previewBody) previewBody.innerHTML = renderLightMarkdown(d.body);
+						if (previewObserver) previewObserver.textContent = `✦ 观测员 / ${d.observer}`;
+						syncCoverPreview(d);
+					};
+
+					const saveDraft = () => {
+						const d = readData();
+						try {
+							localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...d, rawSerial: serialEl instanceof HTMLInputElement ? serialEl.value : d.serial }));
+							const now = new Date();
+							const t = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+							if (saveStatusEl) saveStatusEl.textContent = `草稿已保存 ${t}`;
+						} catch {
+							// 忽略隐私模式下 localStorage 不可用
+						}
+					};
+
+					const restoreDraft = () => {
+						try {
+							const raw = localStorage.getItem(DRAFT_KEY);
+							if (!raw) return;
+							const saved = JSON.parse(raw);
+							if (!saved || typeof saved !== 'object') return;
+							if (originEl instanceof HTMLSelectElement) originEl.value = 'S';
+							if (formEl instanceof HTMLSelectElement && saved.form) formEl.value = saved.form;
+							if (serialEl instanceof HTMLInputElement && (saved.rawSerial || saved.serial)) {
+								serialEl.value = saved.rawSerial || saved.serial;
+							}
+							if (saved.risk) {
+								const radio = document.querySelector(`input[name="abn-risk"][value="${saved.risk}"]`);
+								if (radio instanceof HTMLInputElement) radio.checked = true;
+							}
+							if (nameEl instanceof HTMLInputElement && typeof saved.name === 'string') nameEl.value = saved.name;
+							if (observerEl instanceof HTMLInputElement && typeof saved.observer === 'string' && saved.observer !== '匿名观测员') {
+								observerEl.value = saved.observer;
+							}
+							if (quoteEl instanceof HTMLInputElement && typeof saved.quote === 'string') quoteEl.value = saved.quote;
+							if (summaryEl instanceof HTMLInputElement && typeof saved.summary === 'string') summaryEl.value = saved.summary;
+							if (coverUrlEl instanceof HTMLInputElement && typeof saved.coverUrl === 'string') coverUrlEl.value = saved.coverUrl;
+							if (bodyEl instanceof HTMLTextAreaElement && typeof saved.body === 'string') bodyEl.value = saved.body;
+							if (saveStatusEl) saveStatusEl.textContent = '已恢复本地草稿';
+						} catch {
+							// ignore
+						}
+					};
+
+					const showFeedback = (msg) => {
+						if (!feedbackEl) return;
+						feedbackEl.textContent = msg;
+						feedbackEl.hidden = false;
+					};
+
+					let copyResetTid = 0;
+					const onInput = () => {
+						updatePreview();
+						saveDraft();
+						if (feedbackEl) feedbackEl.hidden = true;
+					};
+
+					const onRandom = () => {
+						if (!(serialEl instanceof HTMLInputElement)) return;
+						const num = Math.floor(Math.random() * 99) + 1;
+						serialEl.value = String(num).padStart(2, '0');
+						onInput();
+					};
+
+					const onCopy = () => {
+						const md = buildMarkdown(readData());
+						if (navigator.clipboard && navigator.clipboard.writeText) {
+							navigator.clipboard
+								.writeText(md)
+								.then(() => {
+									if (copyBtn) copyBtn.textContent = '✓ 已复制';
+									if (copyResetTid) window.clearTimeout(copyResetTid);
+									copyResetTid = window.setTimeout(() => {
+										if (copyBtn) copyBtn.textContent = '复制 Markdown';
+									}, 1800);
+								})
+								.catch(() => showFeedback('剪贴板写入失败，请手动选中复制。'));
+						} else {
+							showFeedback('当前环境不支持一键复制，请手动保存草稿。');
+						}
+					};
+
+					const onClear = () => {
+						if (originEl instanceof HTMLSelectElement) originEl.value = 'S';
+						if (formEl instanceof HTMLSelectElement) formEl.value = '06';
+						if (serialEl instanceof HTMLInputElement) serialEl.value = '01';
+						const heRadio = document.querySelector('input[name="abn-risk"][value="HE"]');
+						if (heRadio instanceof HTMLInputElement) heRadio.checked = true;
+						if (nameEl instanceof HTMLInputElement) nameEl.value = '';
+						if (observerEl instanceof HTMLInputElement) observerEl.value = '';
+						if (quoteEl instanceof HTMLInputElement) quoteEl.value = '';
+						if (summaryEl instanceof HTMLInputElement) summaryEl.value = '';
+						if (coverUrlEl instanceof HTMLInputElement) coverUrlEl.value = '';
+						revokeLocalCover();
+						if (bodyEl instanceof HTMLTextAreaElement) bodyEl.value = '';
+						try {
+							localStorage.removeItem(DRAFT_KEY);
+						} catch {
+							// ignore
+						}
+						if (saveStatusEl) saveStatusEl.textContent = '草稿已清空';
+						if (feedbackEl) feedbackEl.hidden = true;
+						updatePreview();
+					};
+
+					const onSubmit = () => {
+						const d = readData();
+						if (!d.name) {
+							showFeedback('请先填写「异想体代号」。');
+							if (nameEl instanceof HTMLInputElement) nameEl.focus();
+							return;
+						}
+						if (!d.summary && !d.body) {
+							showFeedback('请至少填写「一句话现象概述」或「详细观测与收容守则」。');
+							if (summaryEl instanceof HTMLInputElement) summaryEl.focus();
+							return;
+						}
+						const md = buildMarkdown(d);
+						const title = `[异想体收容] ${d.code} · ${d.name} (${d.risk})`;
+						const coverHint =
+							localCoverObjectUrl && !isValidHttpUrl(d.coverUrl)
+								? `\n\n> 📎 **封面图片待上传**：请将你本地预览的图片（${localCoverFileName || '封面图'}）直接拖拽粘贴到本 Issue 中，博主归档时会放入 \`src/assets/anomalies/\`。`
+								: '';
+						const fullBody = `请博主审核后将下方 Markdown 保存至 \`src/content/anomalies/\` 目录：\n\n\`\`\`markdown\n${md}\`\`\`${coverHint}`;
+						const encodedUrl = `${ISSUE_BASE}?labels=anomaly&title=${encodeURIComponent(title)}&body=${encodeURIComponent(fullBody)}`;
+						if (encodedUrl.length > 6500) {
+							const shortBody = `档案内容较长，请先在录入台点击「复制 Markdown」按钮，再粘贴到此处替换本行：\n\n（待粘贴 ${d.code} · ${d.name} 的完整 Markdown）`;
+							showFeedback('正文较长，已提示短模板；请先点击「复制 Markdown」再粘贴到 GitHub Issue 中。');
+							const shortUrl = `${ISSUE_BASE}?labels=anomaly&title=${encodeURIComponent(title)}&body=${encodeURIComponent(shortBody)}`;
+							window.open(shortUrl, '_blank', 'noopener,noreferrer');
+							return;
+						}
+						showFeedback('已在新标签打开预填好的 GitHub Issue，点击 Submit new issue 即可提交审核！');
+						window.open(encodedUrl, '_blank', 'noopener,noreferrer');
+					};
+
+					const onFilterClick = (e) => {
+						if (!(e.target instanceof Element)) return;
+						const btn = e.target.closest('[data-filter-risk]');
+						if (!btn || !filtersWrap || !wallGrid) return;
+						const risk = btn.getAttribute('data-filter-risk') || 'ALL';
+						filtersWrap.querySelectorAll('[data-filter-risk]').forEach((b) => {
+							b.classList.toggle('is-active', b === btn);
+						});
+						let shown = 0;
+						wallGrid.querySelectorAll('[data-item-risk]').forEach((el) => {
+							const match = risk === 'ALL' || el.getAttribute('data-item-risk') === risk;
+							if (el instanceof HTMLElement) el.hidden = !match;
+							if (match) shown += 1;
+						});
+						if (wallEmpty) wallEmpty.hidden = shown > 0;
+					};
+
+					const onCoverFileChange = () => {
+						if (!(coverFileEl instanceof HTMLInputElement) || !coverFileEl.files || !coverFileEl.files[0]) {
+							return;
+						}
+						const file = coverFileEl.files[0];
+						if (localCoverObjectUrl) URL.revokeObjectURL(localCoverObjectUrl);
+						localCoverObjectUrl = URL.createObjectURL(file);
+						localCoverFileName = file.name || '封面图';
+						if (coverClearBtn) coverClearBtn.hidden = false;
+						updatePreview();
+					};
+
+					const onCoverClear = () => {
+						revokeLocalCover();
+						updatePreview();
+					};
+
+					const onCoverImgError = () => {
+						if (previewCoverBackdrop) previewCoverBackdrop.hidden = true;
+						if (previewCoverImg && previewCoverFallback) {
+							previewCoverImg.hidden = true;
+							previewCoverFallback.hidden = false;
+						}
+					};
+
+					restoreDraft();
+					updatePreview();
+
+					rootEl.addEventListener('input', onInput);
+					rootEl.addEventListener('change', onInput);
+					if (coverFileEl) coverFileEl.addEventListener('change', onCoverFileChange);
+					if (coverClearBtn) coverClearBtn.addEventListener('click', onCoverClear);
+					if (previewCoverImg) previewCoverImg.addEventListener('error', onCoverImgError);
+					if (randomBtn) randomBtn.addEventListener('click', onRandom);
+					if (copyBtn) copyBtn.addEventListener('click', onCopy);
+					if (clearBtn) clearBtn.addEventListener('click', onClear);
+					if (submitBtn) submitBtn.addEventListener('click', onSubmit);
+					if (filtersWrap) filtersWrap.addEventListener('click', onFilterClick);
+
+					window.__anomalyEditorCleanup = () => {
+						if (copyResetTid) window.clearTimeout(copyResetTid);
+						revokeLocalCover();
+						rootEl.removeEventListener('input', onInput);
+						rootEl.removeEventListener('change', onInput);
+						if (coverFileEl) coverFileEl.removeEventListener('change', onCoverFileChange);
+						if (coverClearBtn) coverClearBtn.removeEventListener('click', onCoverClear);
+						if (previewCoverImg) previewCoverImg.removeEventListener('error', onCoverImgError);
+						if (randomBtn) randomBtn.removeEventListener('click', onRandom);
+						if (copyBtn) copyBtn.removeEventListener('click', onCopy);
+						if (clearBtn) clearBtn.removeEventListener('click', onClear);
+						if (submitBtn) submitBtn.removeEventListener('click', onSubmit);
+						if (filtersWrap) filtersWrap.removeEventListener('click', onFilterClick);
+						window.__anomalyEditorCleanup = null;
+					};
+				};
+
+				if (!window.__anomalyEditorEventsBound) {
+					window.__anomalyEditorEventsBound = true;
+					document.addEventListener('astro:page-load', initAnomalyWorkbench);
+					document.addEventListener('astro:before-swap', () => {
+						if (window.__anomalyEditorCleanup) window.__anomalyEditorCleanup();
+					});
+				}
+				initAnomalyWorkbench();
+			})();
+		</script>
+	</body>
+</html>

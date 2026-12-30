@@ -1,10 +1,17 @@
 ---
 import { getCollection } from 'astro:content';
+import AnomalyCover from '../components/AnomalyCover.astro';
 import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import FormattedDate from '../components/FormattedDate.astro';
 import Header from '../components/Header.astro';
 import { SITE_TITLE } from '../consts';
+
+const anomalies = (await getCollection('anomalies')).sort(
+	(a, b) =>
+		Number(Boolean(b.data.pinned)) - Number(Boolean(a.data.pinned)) ||
+		b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
 
 const posts = (await getCollection('blog'))
 	.filter((post) => post.data.category === 'thoughts')
@@ -13,12 +20,18 @@ const posts = (await getCollection('blog'))
 			Number(Boolean(b.data.pinned)) - Number(Boolean(a.data.pinned)) ||
 			b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
 	);
+
+const REVIEW_QUEUE_URL =
+	'https://github.com/HYW6767/blog/issues?q=is%3Aissue+is%3Aopen+label%3Aanomaly';
 ---
 
 <!doctype html>
 <html lang="zh-CN">
 	<head>
-		<BaseHead title={`随想 | ${SITE_TITLE}`} description="轻盈的短想法、日常记录与灵感碎片" />
+		<BaseHead
+			title={`异想 | ${SITE_TITLE}`}
+			description="异想体收容档案室、共创录入台与灵感碎片记录"
+		/>
 		<style>
 			.cat-tabs {
 				display: flex;
@@ -45,6 +58,178 @@ const posts = (await getCollection('blog'))
 				background: var(--accent-soft);
 				border-color: var(--border-strong);
 				color: var(--blueprint-light);
+			}
+
+			/* ===== 异想档案室置顶横幅 ===== */
+			.archive-banner {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				justify-content: space-between;
+				gap: 1.35rem 1.75rem;
+				padding: 1.55rem 1.75rem;
+				margin-bottom: 1.75rem;
+				border-left: 3px solid var(--accent-bright);
+				background:
+					linear-gradient(
+						120deg,
+						color-mix(in srgb, var(--accent-soft) 72%, var(--surface)) 0%,
+						var(--surface) 64%
+					);
+			}
+			.archive-banner-main {
+				flex: 1 1 360px;
+				min-width: 0;
+			}
+			.archive-banner-top {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 0.6rem;
+				margin-bottom: 0.5rem;
+				font-family: var(--font-mono);
+				font-size: 0.72rem;
+				letter-spacing: 0.1em;
+			}
+			.archive-banner-kicker {
+				color: var(--blueprint-light);
+				font-weight: 700;
+			}
+			.archive-count-pill {
+				padding: 0.08rem 0.45rem;
+				border: 1px solid var(--border);
+				background: var(--surface-subtle);
+				color: var(--ink-muted);
+			}
+			.archive-banner-title {
+				margin: 0 0 0.4rem;
+				font-size: 1.38rem;
+				color: var(--ink-title);
+			}
+			.archive-banner-desc {
+				margin: 0;
+				font-size: 0.92rem;
+				line-height: 1.68;
+				color: var(--ink-body);
+			}
+			.archive-banner-actions {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 0.7rem;
+				flex-shrink: 0;
+			}
+
+			/* ===== 已收容异想体 2 列蓝图档案网格 ===== */
+			.anomalies-grid {
+				display: grid;
+				grid-template-columns: repeat(2, minmax(0, 1fr));
+				gap: 1.35rem;
+				list-style: none;
+				margin: 0 0 2.25rem;
+				padding: 0;
+			}
+			.anomaly-item {
+				animation: schemaReveal 320ms var(--ease-schema) both;
+				animation-delay: calc(min(var(--i, 0), 6) * 45ms);
+			}
+			.anomaly-card {
+				position: relative;
+				display: flex;
+				flex-direction: column;
+				height: 100%;
+				padding: 1.25rem 1.35rem 1.15rem;
+				text-decoration: none;
+				color: inherit;
+				border-left: 3px solid var(--risk-color, var(--border-strong));
+				transition: border-color 180ms var(--ease-schema), transform 180ms var(--ease-schema), background-color 180ms var(--ease-schema);
+			}
+			.anomaly-card:hover,
+			.anomaly-card:focus-visible {
+				border-color: var(--risk-color, var(--amber));
+				background: var(--surface-hover);
+				transform: translateY(-2px);
+			}
+			.anomaly-card-head {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				justify-content: space-between;
+				gap: 0.5rem;
+				padding-bottom: 0.55rem;
+				margin-bottom: 0.75rem;
+				border-bottom: 1px dashed var(--border);
+			}
+			.anomaly-code {
+				font-family: var(--font-mono);
+				font-size: 0.8rem;
+				font-weight: 800;
+				letter-spacing: 0.08em;
+				color: var(--risk-color, var(--blueprint-light));
+			}
+			.anomaly-badges {
+				display: inline-flex;
+				align-items: center;
+				gap: 0.35rem;
+				flex-wrap: wrap;
+			}
+			.anomaly-name {
+				margin: 0 0 0.45rem;
+				font-size: 1.22rem;
+				color: var(--ink-title);
+				transition: color 160ms ease-out;
+			}
+			.anomaly-card:hover .anomaly-name {
+				color: var(--risk-color, var(--amber));
+			}
+			.anomaly-quote {
+				margin: 0 0 0.55rem;
+				padding-left: 0.65rem;
+				border-left: 2px solid var(--risk-border, var(--border));
+				font-family: var(--font-serif);
+				font-style: italic;
+				font-size: 0.88rem;
+				line-height: 1.55;
+				color: var(--ink-title);
+				opacity: 0.92;
+			}
+			.anomaly-summary {
+				margin: 0 0 0.9rem;
+				font-size: 0.88rem;
+				line-height: 1.62;
+				color: var(--ink-body);
+				flex: 1;
+			}
+			.anomaly-foot {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 0.5rem;
+				padding-top: 0.5rem;
+				border-top: 1px dashed var(--border);
+				font-family: var(--font-mono);
+				font-size: 0.7rem;
+				letter-spacing: 0.06em;
+				color: var(--ink-muted);
+			}
+			.anomaly-observer {
+				color: var(--ink-body);
+			}
+			.anomaly-enter {
+				color: var(--risk-color, var(--blueprint-light));
+				white-space: nowrap;
+			}
+
+			/* ===== 常规异想时间轴（仅在有文章时显示） ===== */
+			.thoughts-section-head {
+				display: flex;
+				align-items: center;
+				gap: 0.6rem;
+				margin: 0 0 1.2rem;
+				font-family: var(--font-mono);
+				font-size: 0.74rem;
+				letter-spacing: 0.12em;
+				color: var(--ink-muted);
 			}
 			.thoughts-timeline {
 				position: relative;
@@ -114,6 +299,15 @@ const posts = (await getCollection('blog'))
 				font-size: 0.94rem;
 				color: var(--ink-body);
 			}
+
+			@media (max-width: 720px) {
+				.archive-banner {
+					padding: 1.25rem 1.2rem;
+				}
+				.anomalies-grid {
+					grid-template-columns: 1fr;
+				}
+			}
 		</style>
 	</head>
 	<body>
@@ -122,47 +316,119 @@ const posts = (await getCollection('blog'))
 			<div class="page-header">
 				<div class="schema-kicker">
 					<span class="dot" aria-hidden="true"></span>
-					<span>CATEGORY // THOUGHTS · {String(posts.length).padStart(2, '0')}</span>
+					<span>CATEGORY // ABNORMALITIES &amp; THOUGHTS</span>
 				</div>
-				<h1>随想</h1>
-				<p>轻盈的短想法、日常记录与灵感碎片。</p>
+				<h1>异想</h1>
+				<p>收容那些在脑海深处徘徊的奇异现象、灵感切片与未完成的怪诞档案。</p>
 				<nav class="cat-tabs" aria-label="内容分类筛选">
 					<a class="cat-tab" href="/blog">全部</a>
 					<a class="cat-tab" href="/notes">笔记</a>
 					<a class="cat-tab" href="/writing">写作</a>
-					<a class="cat-tab is-current" href="/thoughts">随想</a>
+					<a class="cat-tab is-current" href="/thoughts">异想</a>
 				</nav>
 			</div>
 
-			<ul class="thoughts-timeline">
-				{posts.map((post, idx) => (
-					<li class="thought-item" style={`--i: ${idx}`}>
-						<span class="thought-dot" aria-hidden="true"></span>
-						<article class="schema-panel thought-card">
-							<div class="thought-meta">
-								<span style="display: inline-flex; align-items: center; gap: 0.45rem;">
-									{post.data.pinned && <span class="pinned-badge">◆ 置顶</span>}
-									<span>FRAGMENT // {String(posts.length - idx).padStart(2, '0')}</span>
-								</span>
-								<FormattedDate date={post.data.pubDate} />
-							</div>
-							<h2 class="thought-title">
-								<a href={`/blog/${post.id}/`}>{post.data.title}</a>
-							</h2>
-							<p class="thought-desc">{post.data.description}</p>
-							{post.data.tags.length > 0 && (
-								<ul class="tag-list">
-									{post.data.tags.map((tag) => (
-										<li>
-											<a class="tag-pill" href={`/tags/${encodeURIComponent(tag)}/`}>#{tag}</a>
-										</li>
-									))}
-								</ul>
-							)}
-						</article>
-					</li>
-				))}
-			</ul>
+			<section class="schema-panel archive-banner" aria-label="异想档案室入口">
+				<div class="archive-banner-main">
+					<div class="archive-banner-top">
+						<span class="archive-banner-kicker">ABNORMALITY // 异想档案室</span>
+						<span class="archive-count-pill">
+							已收容 {String(anomalies.length).padStart(2, '0')} 份
+						</span>
+					</div>
+					<h2 class="archive-banner-title">异想体收容档案 · 共创录入台</h2>
+					<p class="archive-banner-desc">
+						沿用「起源 × 形态 × 流水号」编号体系与五档危险等级：原作归档保留 F/T/O/D，本站访客共创统一使用 <strong>S（Schema）</strong> 前缀。零后端审核，提交即进入 GitHub Issue 队列。
+					</p>
+				</div>
+				<div class="archive-banner-actions">
+					<a class="btn btn-primary" href="/thoughts/anomalies/">打开异想录入台 →</a>
+					<a
+						class="btn"
+						href={REVIEW_QUEUE_URL}
+						target="_blank"
+						rel="noopener noreferrer"
+					>
+						审核队列 ↗
+					</a>
+				</div>
+			</section>
+
+			{anomalies.length > 0 && (
+				<ul class="anomalies-grid">
+					{anomalies.map((item, idx) => (
+						<li class="anomaly-item" style={`--i: ${idx}`}>
+							<a
+								class="schema-panel anomaly-card"
+								href={`/thoughts/anomalies/${item.id}/`}
+								data-risk={item.data.riskLevel}
+							>
+								<div class="anomaly-card-head">
+									<span class="anomaly-code">{item.data.code}</span>
+									<span class="anomaly-badges">
+										{item.data.pinned && <span class="pinned-badge">◆ 置顶</span>}
+										<span class="risk-badge" data-risk={item.data.riskLevel}>
+											{item.data.riskLevel}
+										</span>
+									</span>
+								</div>
+								<AnomalyCover
+									code={item.data.code}
+									name={item.data.name}
+									riskLevel={item.data.riskLevel}
+									coverImage={item.data.coverImage}
+									coverUrl={item.data.coverUrl}
+									variant="card"
+								/>
+								<h3 class="anomaly-name">{item.data.name}</h3>
+								<p class="anomaly-quote">“{item.data.quote}”</p>
+								<p class="anomaly-summary">{item.data.summary}</p>
+								<div class="anomaly-foot">
+									<span class="anomaly-observer">✦ 观测员 / {item.data.observer}</span>
+									<span class="anomaly-enter">查阅档案 →</span>
+								</div>
+							</a>
+						</li>
+					))}
+				</ul>
+			)}
+
+			{posts.length > 0 && (
+				<section aria-label="异想随笔时间轴">
+					<div class="thoughts-section-head">
+						<span>THOUGHTS // FRAGMENTS · {String(posts.length).padStart(2, '0')}</span>
+					</div>
+					<ul class="thoughts-timeline">
+						{posts.map((post, idx) => (
+							<li class="thought-item" style={`--i: ${idx}`}>
+								<span class="thought-dot" aria-hidden="true"></span>
+								<article class="schema-panel thought-card">
+									<div class="thought-meta">
+										<span style="display: inline-flex; align-items: center; gap: 0.45rem;">
+											{post.data.pinned && <span class="pinned-badge">◆ 置顶</span>}
+											<span>FRAGMENT // {String(posts.length - idx).padStart(2, '0')}</span>
+										</span>
+										<FormattedDate date={post.data.pubDate} />
+									</div>
+									<h2 class="thought-title">
+										<a href={`/blog/${post.id}/`}>{post.data.title}</a>
+									</h2>
+									<p class="thought-desc">{post.data.description}</p>
+									{post.data.tags.length > 0 && (
+										<ul class="tag-list">
+											{post.data.tags.map((tag) => (
+												<li>
+													<a class="tag-pill" href={`/tags/${encodeURIComponent(tag)}/`}>#{tag}</a>
+												</li>
+											))}
+										</ul>
+									)}
+								</article>
+							</li>
+						))}
+					</ul>
+				</section>
+			)}
 		</main>
 		<Footer />
 	</body>

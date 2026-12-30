@@ -1308,6 +1308,93 @@ hr {
 	white-space: nowrap;
 }
 
+/* ===== 异想体 5 档危险等级统一语义色与徽章 ===== */
+[data-risk='ZAYIN'] {
+	--risk-color: #2dd4bf;
+	--risk-bg: rgba(45, 212, 191, 0.14);
+	--risk-border: rgba(45, 212, 191, 0.52);
+}
+[data-risk='TETH'] {
+	--risk-color: #60a5fa;
+	--risk-bg: rgba(96, 165, 250, 0.14);
+	--risk-border: rgba(96, 165, 250, 0.52);
+}
+[data-risk='HE'] {
+	--risk-color: #f5c45e;
+	--risk-bg: rgba(245, 196, 94, 0.15);
+	--risk-border: rgba(245, 196, 94, 0.56);
+}
+[data-risk='WAW'] {
+	--risk-color: #e879f9;
+	--risk-bg: rgba(232, 121, 249, 0.15);
+	--risk-border: rgba(232, 121, 249, 0.55);
+}
+[data-risk='ALEPH'] {
+	--risk-color: #ff4d5e;
+	--risk-bg: rgba(255, 46, 67, 0.18);
+	--risk-border: rgba(255, 46, 67, 0.72);
+}
+
+[data-theme='light'] [data-risk='ZAYIN'] {
+	--risk-color: #0f766e;
+	--risk-bg: rgba(15, 118, 110, 0.1);
+	--risk-border: rgba(15, 118, 110, 0.45);
+}
+[data-theme='light'] [data-risk='TETH'] {
+	--risk-color: #1d4ed8;
+	--risk-bg: rgba(29, 78, 216, 0.09);
+	--risk-border: rgba(29, 78, 216, 0.42);
+}
+[data-theme='light'] [data-risk='HE'] {
+	--risk-color: #9a5b00;
+	--risk-bg: rgba(180, 120, 12, 0.12);
+	--risk-border: rgba(180, 120, 12, 0.48);
+}
+[data-theme='light'] [data-risk='WAW'] {
+	--risk-color: #9d174d;
+	--risk-bg: rgba(157, 23, 77, 0.1);
+	--risk-border: rgba(157, 23, 77, 0.44);
+}
+[data-theme='light'] [data-risk='ALEPH'] {
+	--risk-color: #b91c1c;
+	--risk-bg: rgba(185, 28, 28, 0.12);
+	--risk-border: rgba(185, 28, 28, 0.56);
+}
+
+@keyframes alephPulse {
+	0%, 100% {
+		box-shadow: 0 0 0 0 rgba(255, 46, 67, 0.35);
+	}
+	50% {
+		box-shadow: 0 0 10px 1px rgba(255, 46, 67, 0.55);
+	}
+}
+
+.risk-badge {
+	display: inline-flex;
+	align-items: center;
+	padding: 0.06rem 0.44rem;
+	font-family: var(--font-mono);
+	font-size: 0.64rem;
+	font-weight: 800;
+	letter-spacing: 0.1em;
+	line-height: 1.45;
+	color: var(--risk-color, var(--ink-title));
+	background: var(--risk-bg, var(--surface-subtle));
+	border: 1px solid var(--risk-border, var(--border));
+	white-space: nowrap;
+}
+
+.risk-badge[data-risk='ALEPH'] {
+	animation: alephPulse 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.risk-badge[data-risk='ALEPH'] {
+		animation: none !important;
+	}
+}
+
 .node-title {
 	margin: 0 0 0.4rem;
 	font-size: 1.24rem;

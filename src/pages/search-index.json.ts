@@ -3,8 +3,8 @@ import { getCollection } from 'astro:content';
 import { FRIENDS } from '../data/friends';
 
 export interface SearchEntry {
-	type: 'post' | 'project' | 'friend';
-	category: 'notes' | 'writing' | 'thoughts' | 'project' | 'friend';
+	type: 'post' | 'project' | 'friend' | 'anomaly';
+	category: 'notes' | 'writing' | 'thoughts' | 'project' | 'friend' | 'anomaly';
 	title: string;
 	description: string;
 	tags: string[];
@@ -49,7 +49,23 @@ export const GET: APIRoute = async () => {
 			b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
 	);
 
+	const anomalies = (await getCollection('anomalies')).sort(
+		(a, b) =>
+			Number(Boolean(b.data.pinned)) - Number(Boolean(a.data.pinned)) ||
+			b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+	);
+
 	const entries: SearchEntry[] = [
+		...anomalies.map((item) => ({
+			type: 'anomaly' as const,
+			category: 'anomaly' as const,
+			title: `${item.data.code} · ${item.data.name}`,
+			description: item.data.summary,
+			tags: [item.data.riskLevel, item.data.observer],
+			date: formatDate(item.data.pubDate),
+			url: `/thoughts/anomalies/${item.id}/`,
+			body: `${item.data.code} ${item.data.name} ${item.data.riskLevel} ${item.data.quote} ${item.data.summary} ${stripMarkdown(item.body)}`,
+		})),
 		...posts.map((post) => ({
 			type: 'post' as const,
 			category: post.data.category,
