@@ -12,6 +12,26 @@ const anomalies = (await getCollection('anomalies')).sort(
 		b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
 );
 
+// 构建期编号唯一性硬校验：仓库内出现重复编号立即拦截报错
+const seenCodes = new Map<string, string>();
+for (const item of anomalies) {
+	const norm = item.data.code.trim().toUpperCase();
+	if (seenCodes.has(norm)) {
+		throw new Error(
+			`[anomalies] 检测到重复的异想体编号 "${norm}"：冲突文件 "${seenCodes.get(norm)}" 与 "${item.id}"`,
+		);
+	}
+	seenCodes.set(norm, item.id);
+}
+
+const occupiedJson = JSON.stringify(
+	anomalies.map((item) => ({
+		code: item.data.code.trim().toUpperCase(),
+		name: item.data.name,
+		source: 'archived' as const,
+	})),
+).replace(/</g, '\\u003c');
+
 const REVIEW_QUEUE_URL =
 	'https://github.com/HYW6767/blog/issues?q=is%3Aissue+is%3Aopen+label%3Aanomaly';
 const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
@@ -178,6 +198,53 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 			.code-readout-desc {
 				font-size: 0.78rem;
 				color: var(--ink-muted);
+				flex: 1 1 160px;
+			}
+			.code-status-row {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 0.48rem;
+				width: 100%;
+				padding-top: 0.35rem;
+				border-top: 1px dashed var(--border);
+			}
+			.code-status-pill {
+				display: inline-flex;
+				align-items: center;
+				padding: 0.1rem 0.48rem;
+				font-family: var(--font-mono);
+				font-size: 0.68rem;
+				font-weight: 700;
+				letter-spacing: 0.04em;
+				border: 1px solid var(--mint);
+				background: var(--mint-soft);
+				color: var(--mint);
+			}
+			.code-status-pill[data-state='archived'] {
+				border-color: var(--danger, #ff4d5e);
+				background: var(--danger-soft, rgba(255, 77, 94, 0.16));
+				color: var(--danger, #ff4d5e);
+			}
+			.code-status-pill[data-state='pending'] {
+				border-color: var(--gold);
+				background: var(--gold-soft);
+				color: var(--gold);
+			}
+			.code-next-free-btn {
+				padding: 0.12rem 0.5rem;
+				font-family: var(--font-mono);
+				font-size: 0.68rem;
+				font-weight: 700;
+				color: var(--ink-title);
+				background: var(--surface);
+				border: 1px solid var(--border-strong);
+				cursor: var(--cursor-pointer, pointer);
+				transition: border-color 140ms ease-out, color 140ms ease-out;
+			}
+			.code-next-free-btn:hover {
+				border-color: var(--amber);
+				color: var(--amber);
 			}
 
 			/* 危险等级单选按钮组 */
@@ -622,6 +689,12 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 						<div class="code-readout">
 							<span class="code-readout-val" id="abn-code-output">S-06-01</span>
 							<span class="code-readout-desc" id="abn-code-desc">Schema 站点共创 · 抽象概念/聚合体 · 第 01 号</span>
+							<div class="code-status-row">
+								<span class="code-status-pill" id="abn-code-status" data-state="ok">✓ 编号可用</span>
+								<button type="button" class="code-next-free-btn" id="abn-next-free-btn" hidden>
+									跳至空号 →
+								</button>
+							</div>
 						</div>
 						<p style="margin: 0.42rem 0 0; font-size: 0.74rem; color: var(--ink-muted);">
 							注：脑叶原作归档沿用 F / T / O / D，本站访客共创统一使用 S（Schema）前缀以作区分。
@@ -823,6 +896,7 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 			</section>
 		</main>
 		<Footer />
+		<script type="application/json" id="schema-occupied-codes" set:html={occupiedJson} />
 
 		<script is:inline>
 			(() => {
@@ -916,6 +990,8 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 					const randomBtn = document.getElementById('abn-random-serial');
 					const codeOutEl = document.getElementById('abn-code-output');
 					const codeDescEl = document.getElementById('abn-code-desc');
+					const codeStatusEl = document.getElementById('abn-code-status');
+					const nextFreeBtn = document.getElementById('abn-next-free-btn');
 					const nameEl = document.getElementById('abn-name');
 					const observerEl = document.getElementById('abn-observer');
 					const quoteEl = document.getElementById('abn-quote');
@@ -962,6 +1038,46 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 					const wallEmpty = document.getElementById('anomaly-wall-empty');
 
 					if (previewDate) previewDate.textContent = todayStr().replace(/-/g, '.');
+
+					const DRAFT_KEY_LOCAL = DRAFT_KEY;
+					const occupiedMap = new Map();
+					let serialManuallyEdited = false;
+
+					const loadArchivedOccupied = () => {
+						const el = document.getElementById('schema-occupied-codes');
+						if (!el) return;
+						try {
+							const arr = JSON.parse(el.textContent || '[]');
+							if (!Array.isArray(arr)) return;
+							arr.forEach((item) => {
+								if (item && item.code) {
+									occupiedMap.set(String(item.code).toUpperCase(), {
+										name: String(item.name || '已收容档案'),
+										source: 'archived',
+									});
+								}
+							});
+						} catch {
+							// ignore
+						}
+					};
+					loadArchivedOccupied();
+
+					const getFreeSerials = (origin, form) => {
+						const free = [];
+						for (let i = 1; i <= 99; i += 1) {
+							const s = String(i).padStart(2, '0');
+							if (!occupiedMap.has(`${origin}-${form}-${s}`.toUpperCase())) {
+								free.push(s);
+							}
+						}
+						return free;
+					};
+
+					const findFirstFreeSerial = (origin, form) => {
+						const free = getFreeSerials(origin, form);
+						return free.length > 0 ? free[0] : '99';
+					};
 
 					const getRisk = () => {
 						const checked = document.querySelector('input[name="abn-risk"]:checked');
@@ -1043,12 +1159,31 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 						}
 					};
 
+					const updateCodeStatusUi = (d) => {
+						if (!codeStatusEl) return;
+						const hit = occupiedMap.get(d.code.toUpperCase());
+						if (!hit) {
+							codeStatusEl.setAttribute('data-state', 'ok');
+							codeStatusEl.textContent = '✓ 编号可用';
+							if (nextFreeBtn) nextFreeBtn.hidden = true;
+						} else if (hit.source === 'archived') {
+							codeStatusEl.setAttribute('data-state', 'archived');
+							codeStatusEl.textContent = `⚠ 已被已收容档案「${hit.name}」占用`;
+							if (nextFreeBtn) nextFreeBtn.hidden = false;
+						} else {
+							codeStatusEl.setAttribute('data-state', 'pending');
+							codeStatusEl.textContent = `⚠ 待审投稿占用（${hit.name}）`;
+							if (nextFreeBtn) nextFreeBtn.hidden = false;
+						}
+					};
+
 					const updatePreview = () => {
 						const d = readData();
 						if (codeOutEl) codeOutEl.textContent = d.code;
 						if (codeDescEl) {
 							codeDescEl.textContent = `${ORIGIN_LABELS[d.origin] || '未知起源'} · ${FORM_LABELS[d.form] || '未知形态'} · 第 ${d.serial} 号`;
 						}
+						updateCodeStatusUi(d);
 						if (previewCard) previewCard.setAttribute('data-risk', d.risk);
 						if (previewCode) previewCode.textContent = d.code;
 						if (previewRisk) {
@@ -1068,7 +1203,13 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 					const saveDraft = () => {
 						const d = readData();
 						try {
-							localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...d, rawSerial: serialEl instanceof HTMLInputElement ? serialEl.value : d.serial }));
+							localStorage.setItem(
+								DRAFT_KEY_LOCAL,
+								JSON.stringify({
+									...d,
+									rawSerial: serialEl instanceof HTMLInputElement ? serialEl.value : d.serial,
+								}),
+							);
 							const now = new Date();
 							const t = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
 							if (saveStatusEl) saveStatusEl.textContent = `草稿已保存 ${t}`;
@@ -1078,31 +1219,46 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 					};
 
 					const restoreDraft = () => {
+						let restored = false;
 						try {
-							const raw = localStorage.getItem(DRAFT_KEY);
-							if (!raw) return;
-							const saved = JSON.parse(raw);
-							if (!saved || typeof saved !== 'object') return;
-							if (originEl instanceof HTMLSelectElement) originEl.value = 'S';
-							if (formEl instanceof HTMLSelectElement && saved.form) formEl.value = saved.form;
-							if (serialEl instanceof HTMLInputElement && (saved.rawSerial || saved.serial)) {
-								serialEl.value = saved.rawSerial || saved.serial;
+							const raw = localStorage.getItem(DRAFT_KEY_LOCAL);
+							if (raw) {
+								const saved = JSON.parse(raw);
+								if (saved && typeof saved === 'object') {
+									restored = true;
+									if (originEl instanceof HTMLSelectElement) originEl.value = 'S';
+									if (formEl instanceof HTMLSelectElement && saved.form) formEl.value = saved.form;
+									if (serialEl instanceof HTMLInputElement && (saved.rawSerial || saved.serial)) {
+										serialEl.value = saved.rawSerial || saved.serial;
+									}
+									if (saved.risk) {
+										const radio = document.querySelector(`input[name="abn-risk"][value="${saved.risk}"]`);
+										if (radio instanceof HTMLInputElement) radio.checked = true;
+									}
+									if (nameEl instanceof HTMLInputElement && typeof saved.name === 'string') nameEl.value = saved.name;
+									if (observerEl instanceof HTMLInputElement && typeof saved.observer === 'string' && saved.observer !== '匿名观测员') {
+										observerEl.value = saved.observer;
+									}
+									if (quoteEl instanceof HTMLInputElement && typeof saved.quote === 'string') quoteEl.value = saved.quote;
+									if (summaryEl instanceof HTMLInputElement && typeof saved.summary === 'string') summaryEl.value = saved.summary;
+									if (coverUrlEl instanceof HTMLInputElement && typeof saved.coverUrl === 'string') coverUrlEl.value = saved.coverUrl;
+									if (bodyEl instanceof HTMLTextAreaElement && typeof saved.body === 'string') bodyEl.value = saved.body;
+									if (saveStatusEl) saveStatusEl.textContent = '已恢复本地草稿';
+								}
 							}
-							if (saved.risk) {
-								const radio = document.querySelector(`input[name="abn-risk"][value="${saved.risk}"]`);
-								if (radio instanceof HTMLInputElement) radio.checked = true;
-							}
-							if (nameEl instanceof HTMLInputElement && typeof saved.name === 'string') nameEl.value = saved.name;
-							if (observerEl instanceof HTMLInputElement && typeof saved.observer === 'string' && saved.observer !== '匿名观测员') {
-								observerEl.value = saved.observer;
-							}
-							if (quoteEl instanceof HTMLInputElement && typeof saved.quote === 'string') quoteEl.value = saved.quote;
-							if (summaryEl instanceof HTMLInputElement && typeof saved.summary === 'string') summaryEl.value = saved.summary;
-							if (coverUrlEl instanceof HTMLInputElement && typeof saved.coverUrl === 'string') coverUrlEl.value = saved.coverUrl;
-							if (bodyEl instanceof HTMLTextAreaElement && typeof saved.body === 'string') bodyEl.value = saved.body;
-							if (saveStatusEl) saveStatusEl.textContent = '已恢复本地草稿';
 						} catch {
 							// ignore
+						}
+
+						const d = readData();
+						// 首次无草稿，或草稿编号已被占且未填代号时，自动顺延到第一个空号
+						if (!restored || (occupiedMap.has(d.code.toUpperCase()) && !d.name)) {
+							if (serialEl instanceof HTMLInputElement) {
+								serialEl.value = findFirstFreeSerial(d.origin, d.form);
+							}
+							serialManuallyEdited = false;
+						} else {
+							serialManuallyEdited = true;
 						}
 					};
 
@@ -1113,7 +1269,19 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 					};
 
 					let copyResetTid = 0;
-					const onInput = () => {
+					let isAlive = true;
+
+					const onInput = (e) => {
+						if (e && e.target === serialEl) {
+							serialManuallyEdited = true;
+						}
+						if (e && e.target === formEl && serialEl instanceof HTMLInputElement) {
+							const d = readData();
+							if (!serialManuallyEdited || occupiedMap.has(d.code.toUpperCase())) {
+								serialEl.value = findFirstFreeSerial(d.origin, d.form);
+								serialManuallyEdited = false;
+							}
+						}
 						updatePreview();
 						saveDraft();
 						if (feedbackEl) feedbackEl.hidden = true;
@@ -1121,9 +1289,28 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 
 					const onRandom = () => {
 						if (!(serialEl instanceof HTMLInputElement)) return;
-						const num = Math.floor(Math.random() * 99) + 1;
-						serialEl.value = String(num).padStart(2, '0');
-						onInput();
+						const d = readData();
+						const free = getFreeSerials(d.origin, d.form);
+						if (free.length === 0) {
+							showFeedback(`当前形态 ${d.origin}-${d.form} 的 01–99 编号已全部占用，请切换其他形态。`);
+							return;
+						}
+						const candidates = free.length > 1 ? free.filter((s) => s !== d.serial) : free;
+						serialEl.value = candidates[Math.floor(Math.random() * candidates.length)];
+						serialManuallyEdited = true;
+						updatePreview();
+						saveDraft();
+						if (feedbackEl) feedbackEl.hidden = true;
+					};
+
+					const onNextFree = () => {
+						if (!(serialEl instanceof HTMLInputElement)) return;
+						const d = readData();
+						serialEl.value = findFirstFreeSerial(d.origin, d.form);
+						serialManuallyEdited = false;
+						updatePreview();
+						saveDraft();
+						if (feedbackEl) feedbackEl.hidden = true;
 					};
 
 					const onCopy = () => {
@@ -1147,7 +1334,10 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 					const onClear = () => {
 						if (originEl instanceof HTMLSelectElement) originEl.value = 'S';
 						if (formEl instanceof HTMLSelectElement) formEl.value = '06';
-						if (serialEl instanceof HTMLInputElement) serialEl.value = '01';
+						if (serialEl instanceof HTMLInputElement) {
+							serialEl.value = findFirstFreeSerial('S', '06');
+						}
+						serialManuallyEdited = false;
 						const heRadio = document.querySelector('input[name="abn-risk"][value="HE"]');
 						if (heRadio instanceof HTMLInputElement) heRadio.checked = true;
 						if (nameEl instanceof HTMLInputElement) nameEl.value = '';
@@ -1158,7 +1348,7 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 						revokeLocalCover();
 						if (bodyEl instanceof HTMLTextAreaElement) bodyEl.value = '';
 						try {
-							localStorage.removeItem(DRAFT_KEY);
+							localStorage.removeItem(DRAFT_KEY_LOCAL);
 						} catch {
 							// ignore
 						}
@@ -1169,6 +1359,14 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 
 					const onSubmit = () => {
 						const d = readData();
+						const hit = occupiedMap.get(d.code.toUpperCase());
+						if (hit) {
+							showFeedback(
+								`编号 ${d.code} 已被${hit.source === 'archived' ? '已收容档案' : '待审投稿'}「${hit.name}」占用，请点击「跳至空号 →」或更换流水号后再提交。`,
+							);
+							if (serialEl instanceof HTMLInputElement) serialEl.focus();
+							return;
+						}
 						if (!d.name) {
 							showFeedback('请先填写「异想体代号」。');
 							if (nameEl instanceof HTMLInputElement) nameEl.focus();
@@ -1196,6 +1394,55 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 						}
 						showFeedback('已在新标签打开预填好的 GitHub Issue，点击 Submit new issue 即可提交审核！');
 						window.open(encodedUrl, '_blank', 'noopener,noreferrer');
+					};
+
+					const mergePendingCodes = (entries) => {
+						if (!isAlive || !Array.isArray(entries)) return;
+						entries.forEach((entry) => {
+							if (entry && entry.code && !occupiedMap.has(entry.code)) {
+								occupiedMap.set(entry.code, {
+									name: entry.name,
+									source: 'pending',
+								});
+							}
+						});
+						const d = readData();
+						if (!serialManuallyEdited && occupiedMap.has(d.code.toUpperCase()) && serialEl instanceof HTMLInputElement) {
+							serialEl.value = findFirstFreeSerial(d.origin, d.form);
+						}
+						updatePreview();
+					};
+
+					const fetchPendingIssues = () => {
+						if (Array.isArray(window.__schemaPendingAnomaliesCache)) {
+							mergePendingCodes(window.__schemaPendingAnomaliesCache);
+							return;
+						}
+						fetch('https://api.github.com/repos/HYW6767/blog/issues?labels=anomaly&state=open&per_page=100')
+							.then((res) => (res.ok ? res.json() : null))
+							.then((issues) => {
+								if (!Array.isArray(issues)) return;
+								const found = [];
+								const codeRe = /\b([A-Z]-\d{2}-\d{2})\b/i;
+								const yamlRe = /code\s*:\s*['"]?([A-Z]-\d{2}-\d{2})['"]?/i;
+								issues.forEach((issue) => {
+									if (!issue || issue.pull_request) return;
+									const tMatch = String(issue.title || '').match(codeRe);
+									const bMatch = String(issue.body || '').match(yamlRe);
+									const rawCode = (tMatch && tMatch[1]) || (bMatch && bMatch[1]) || '';
+									if (rawCode) {
+										found.push({
+											code: rawCode.toUpperCase(),
+											name: `Issue #${issue.number}`,
+										});
+									}
+								});
+								window.__schemaPendingAnomaliesCache = found;
+								mergePendingCodes(found);
+							})
+							.catch(() => {
+								// 静默忽略网络失败或限流，不影响已收容防重
+							});
 					};
 
 					const onFilterClick = (e) => {
@@ -1242,6 +1489,7 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 
 					restoreDraft();
 					updatePreview();
+					fetchPendingIssues();
 
 					rootEl.addEventListener('input', onInput);
 					rootEl.addEventListener('change', onInput);
@@ -1249,12 +1497,14 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 					if (coverClearBtn) coverClearBtn.addEventListener('click', onCoverClear);
 					if (previewCoverImg) previewCoverImg.addEventListener('error', onCoverImgError);
 					if (randomBtn) randomBtn.addEventListener('click', onRandom);
+					if (nextFreeBtn) nextFreeBtn.addEventListener('click', onNextFree);
 					if (copyBtn) copyBtn.addEventListener('click', onCopy);
 					if (clearBtn) clearBtn.addEventListener('click', onClear);
 					if (submitBtn) submitBtn.addEventListener('click', onSubmit);
 					if (filtersWrap) filtersWrap.addEventListener('click', onFilterClick);
 
 					window.__anomalyEditorCleanup = () => {
+						isAlive = false;
 						if (copyResetTid) window.clearTimeout(copyResetTid);
 						revokeLocalCover();
 						rootEl.removeEventListener('input', onInput);
@@ -1263,6 +1513,7 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 						if (coverClearBtn) coverClearBtn.removeEventListener('click', onCoverClear);
 						if (previewCoverImg) previewCoverImg.removeEventListener('error', onCoverImgError);
 						if (randomBtn) randomBtn.removeEventListener('click', onRandom);
+						if (nextFreeBtn) nextFreeBtn.removeEventListener('click', onNextFree);
 						if (copyBtn) copyBtn.removeEventListener('click', onCopy);
 						if (clearBtn) clearBtn.removeEventListener('click', onClear);
 						if (submitBtn) submitBtn.removeEventListener('click', onSubmit);
