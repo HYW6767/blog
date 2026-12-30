@@ -143,11 +143,55 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 				border-color: var(--blueprint-light);
 			}
 			.field-textarea {
-				min-height: 168px;
+				min-height: 300px;
 				resize: vertical;
 				font-family: var(--font-mono);
 				font-size: 0.82rem;
 				line-height: 1.62;
+			}
+			.field-label-bar {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				justify-content: space-between;
+				gap: 0.45rem;
+				margin-bottom: 0.38rem;
+			}
+			.field-label-bar .field-label {
+				margin-bottom: 0;
+			}
+			.template-toolbar {
+				display: inline-flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 0.32rem;
+			}
+			.template-toolbar-label {
+				font-family: var(--font-mono);
+				font-size: 0.66rem;
+				letter-spacing: 0.06em;
+				color: var(--ink-muted);
+			}
+			.template-btn {
+				padding: 0.16rem 0.5rem;
+				font-family: var(--font-mono);
+				font-size: 0.66rem;
+				font-weight: 700;
+				letter-spacing: 0.04em;
+				color: var(--ink-muted);
+				background: var(--surface-subtle);
+				border: 1px solid var(--border);
+				cursor: var(--cursor-pointer, pointer);
+				transition: border-color 140ms ease-out, color 140ms ease-out, background-color 140ms ease-out;
+			}
+			.template-btn:hover {
+				color: var(--ink-title);
+				border-color: var(--blueprint-light);
+			}
+			.template-btn.is-active {
+				color: var(--blueprint-light);
+				border-color: var(--blueprint-light);
+				background: var(--accent-soft);
 			}
 
 			/* 编号构造器 */
@@ -455,9 +499,22 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 			.preview-body :global(p) {
 				margin: 0 0 0.5rem;
 			}
-			.preview-body :global(ul) {
+			.preview-body :global(ul),
+			.preview-body :global(ol) {
 				margin: 0.25rem 0 0.6rem;
-				padding-left: 1.2rem;
+				padding-left: 1.25rem;
+			}
+			.preview-body :global(li) {
+				margin-bottom: 0.18rem;
+			}
+			.preview-body :global(hr) {
+				border: 0;
+				border-top: 1px dashed var(--border-strong);
+				margin: 0.75rem 0;
+			}
+			.preview-body :global(em) {
+				font-style: italic;
+				color: var(--ink-title);
 			}
 			.preview-body :global(blockquote) {
 				margin: 0.4rem 0;
@@ -469,6 +526,45 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 				font-size: 0.78rem;
 				padding: 0.05rem 0.28rem;
 				background: var(--surface-subtle);
+			}
+			.preview-body :global(.preview-table-wrap) {
+				width: 100%;
+				overflow-x: auto;
+				margin: 0.45rem 0 0.75rem;
+				border: 1px solid var(--border);
+				background: var(--surface-subtle);
+			}
+			.preview-body :global(table) {
+				width: 100%;
+				border-collapse: collapse;
+				font-size: 0.76rem;
+				line-height: 1.48;
+			}
+			.preview-body :global(th),
+			.preview-body :global(td) {
+				padding: 0.36rem 0.52rem;
+				text-align: left;
+				border-bottom: 1px dashed var(--border);
+				border-right: 1px dashed var(--border);
+				vertical-align: top;
+			}
+			.preview-body :global(th:last-child),
+			.preview-body :global(td:last-child) {
+				border-right: 0;
+			}
+			.preview-body :global(tr:last-child td) {
+				border-bottom: 0;
+			}
+			.preview-body :global(th) {
+				font-family: var(--font-mono);
+				font-size: 0.7rem;
+				letter-spacing: 0.04em;
+				color: var(--ink-title);
+				background: color-mix(in srgb, var(--risk-bg, var(--accent-soft)) 55%, var(--surface));
+				white-space: nowrap;
+			}
+			.preview-body :global(td) {
+				color: var(--ink-body);
 			}
 			.preview-foot {
 				display: flex;
@@ -778,11 +874,19 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 					</div>
 
 					<div class="field-group">
-						<label class="field-label" for="abn-body">详细观测与收容守则（Markdown）</label>
+						<div class="field-label-bar">
+							<label class="field-label" for="abn-body">详细观测与收容守则（Markdown）</label>
+							<div class="template-toolbar" id="abn-template-toolbar" role="group" aria-label="载入正文模板">
+								<span class="template-toolbar-label">载入模板：</span>
+								<button type="button" class="template-btn" data-template="standard">标准档案</button>
+								<button type="button" class="template-btn" data-template="tool">工具型</button>
+								<button type="button" class="template-btn" data-template="lite">轻量骨架</button>
+							</div>
+						</div>
 						<textarea
 							id="abn-body"
 							class="field-textarea"
-							placeholder="## 外观与现象观测&#10;描述它的外观、声音与异象……&#10;&#10;## 管理与应对守则&#10;- 第一条守则&#10;- 第二条守则"
+							placeholder="## 外观观测&#10;## 管理须知&#10;## 异常反应与出逃现象&#10;## 异想体故事&#10;## 工作日志摘录&#10;（可点击上方「标准档案 / 工具型 / 轻量骨架」一键载入对应模板）"
 						></textarea>
 					</div>
 
@@ -915,6 +1019,121 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 					'09': '工具型',
 				};
 
+				const TEMPLATE_LABELS = {
+					standard: '标准档案',
+					tool: '工具型',
+					lite: '轻量骨架',
+				};
+
+				const buildBodyTemplate = (key, ctx) => {
+					const origin = (ctx && ctx.origin) || 'S';
+					const form = (ctx && ctx.form) || '06';
+					const serial = (ctx && ctx.serial) || '01';
+					const originLabel = ORIGIN_LABELS[origin] || 'Schema 站点共创';
+					const formLabel = FORM_LABELS[form] || '抽象概念/聚合体';
+
+					if (key === 'tool') {
+						return [
+							'## 外观观测',
+							'',
+							'描述这件工具型异想体的外观、材质、重量，以及放置于收容台上的异常质感。',
+							'',
+							`- **\`${origin}\`（${originLabel}）**：本站访客共创收容样本。`,
+							`- **\`${form}\`（${formLabel}）**：需由职员主动装备、佩戴或操作以触发效应的收容物件。`,
+							`- **\`${serial}\`（流水序号）**：收容编号序列第 \`${serial}\` 号样本。`,
+							'',
+							'## 使用方式与基础类型',
+							'',
+							'- **基础类型**：单次使用 / 持续装备 / 触发型（保留适用项）',
+							'- **操作方式**：简述职员如何启动、佩戴、维持或归还该工具。',
+							'',
+							'## 正面效应',
+							'',
+							'- 描述使用期间为职员或设施带来的增益、恢复或特殊能力。',
+							'- 可补充说明效应随使用时长或次数递增的变化。',
+							'',
+							'## 管理须知（副作用与阈值）',
+							'',
+							'- **Ⅰ.** 连续使用或佩戴超过一定时长后，职员将开始出现不可逆的异常症状与认知偏移。',
+							'- **Ⅱ.** 在未满足特定平息条件前强行将其归还，将触发反噬或令使用者陷入失控。',
+							'- **Ⅲ.** 当使用者的心境、执念或某项特质触及禁忌边界时，工具将呈现截然不同的回应。',
+							'',
+							'## 异想体故事',
+							'',
+							'在此自由书写这件器物的由来、执念或流传的只言片语……',
+							'',
+							'## 使用记录摘录',
+							'',
+							'- 「第一次戴上它时，所有杂音都消失了。」',
+							'- 「别看表，只要还没到时间，它就依然是你的帮手。」',
+							'- 「记录在案的第三位使用者拒绝将其放回原位。」',
+						].join('\n');
+					}
+
+					if (key === 'lite') {
+						return [
+							'## 外观观测',
+							'',
+							'简述它在收容单元中的外形、声音与核心异常现象。',
+							'',
+							`- **\`${origin}\`（${originLabel}）** / **\`${form}\`（${formLabel}）** / **\`${serial}\`（流水序号）**`,
+							'',
+							'## 核心异常与管理须知',
+							'',
+							'- **Ⅰ.** 触发异常反应或计数器变化的主要条件。',
+							'- **Ⅱ.** 突破收容或收容室内异象爆发时的应对方式。',
+							'',
+							'## 异想体故事',
+							'',
+							'用一到两段文字写下它的起源、核心执念或象征意象。',
+							'',
+							'## 工作日志摘录',
+							'',
+							'- 「一句代表它气质的收容室观测短句。」',
+							'- 「另一句来自职员或监控终端的摘录。」',
+						].join('\n');
+					}
+
+					return [
+						'## 外观观测',
+						'',
+						'描写它的外形轮廓、材质质感，以及收容单元内弥漫的声响、气味与光影异象（例如低垂的雾气、细碎的摩擦声或反常的寂静）。',
+						'',
+						`- **\`${origin}\`（${originLabel}）**：本站访客共创收容样本。`,
+						`- **\`${form}\`（${formLabel}）**：归类形态与核心外形特征简述。`,
+						`- **\`${serial}\`（流水序号）**：收容编号序列第 \`${serial}\` 号样本。`,
+						'',
+						'## 管理须知',
+						'',
+						'- **Ⅰ.** 触发异常反应的首要禁忌或接触条件，以及逆卡巴拉计数器随之异动的情形。',
+						'- **Ⅱ.** 职员的情绪波动、特定举止或工作结果过优 / 过差时，收容单元内出现的警示征兆。',
+						'- **Ⅲ.** 当逆卡巴拉计数器归零或禁忌被反复触碰时，不可逆转的收容失效后果。',
+						'',
+						'## 异常反应与出逃现象',
+						'',
+						'- **异象扩散与行动方式**：描写它在收容室内的异常表现，以及突破收容后的移动、蔓延或现身方式（若不可出逃，改为描述其对设施与职员的持续影响）。',
+						'- **阶段异变与终局画面**：描写其多阶段征兆的层层递进，以及遭遇其侵蚀或心智崩溃的受害者最终呈现的景象。',
+						'',
+						'## 异想体故事',
+						'',
+						'在此自由书写它的故事、背景寓言或碎片记录……',
+						'',
+						'## 工作日志摘录',
+						'',
+						'- 「初次踏入收容单元时，最先掠过感官的那一缕直觉或寒意。」',
+						'- 「监控画面与收容室环境悄然发生异变的细微记录。」',
+						'- 「某位职员在离开前留下的喃喃低语，或是被反常安抚后的恍惚告白。」',
+						'- 「一句道破它本质与宿命的诗意隐喻。」',
+						'',
+						'---',
+						'',
+						'## 观测员附注 / 衍生设想（可选）',
+						'',
+						'- **E.G.O 意象设想**：武器、护甲或饰品的外观意象与一句话设计思路。',
+						'- **创作灵感与参考**：灵感来源、象征意象或补充说明（不需要可直接删除本节）。',
+					].join('\n');
+				};
+
 				const escapeHtml = (str) =>
 					String(str || '')
 						.replace(/&/g, '&amp;')
@@ -922,30 +1141,73 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 						.replace(/>/g, '&gt;')
 						.replace(/"/g, '&quot;');
 
-				const renderInline = (text) =>
-					escapeHtml(text)
+				const renderInline = (text) => {
+					const codes = [];
+					let safe = escapeHtml(text).replace(/`([^`]+)`/g, (_, code) => {
+						const idx = codes.length;
+						codes.push(`<code>${code}</code>`);
+						return `\u0000CODE${idx}\u0000`;
+					});
+					safe = safe
 						.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-						.replace(/`([^`]+)`/g, '<code>$1</code>');
+						.replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, '$1<em>$2</em>');
+					return safe.replace(/\u0000CODE(\d+)\u0000/g, (_, idx) => codes[Number(idx)] || '');
+				};
+
+				const isTableDivider = (line) =>
+					/^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$/.test(line.trim());
+
+				const splitTableCells = (line) =>
+					line
+						.trim()
+						.replace(/^\|/, '')
+						.replace(/\|$/, '')
+						.split('|')
+						.map((cell) => cell.trim());
 
 				const renderLightMarkdown = (raw) => {
 					const text = String(raw || '').trim();
-					if (!text) return '<p style="color: var(--ink-muted);">（可在左侧补充详细观测与收容守则……）</p>';
+					if (!text) return '<p style="color: var(--ink-muted);">（可在左侧补充详细观测与收容守则，或点击上方模板按钮一键载入……）</p>';
 					const lines = text.split(/\r?\n/);
 					const out = [];
-					let inList = false;
+					let listTag = '';
 					const closeList = () => {
-						if (inList) {
-							out.push('</ul>');
-							inList = false;
+						if (listTag) {
+							out.push(`</${listTag}>`);
+							listTag = '';
 						}
 					};
-					for (const line of lines) {
-						const trimmed = line.trim();
+					for (let i = 0; i < lines.length; i += 1) {
+						const trimmed = lines[i].trim();
 						if (!trimmed) {
 							closeList();
 							continue;
 						}
-						if (trimmed.startsWith('### ')) {
+						if (trimmed.includes('|') && i + 1 < lines.length && isTableDivider(lines[i + 1])) {
+							closeList();
+							const headers = splitTableCells(trimmed);
+							i += 1;
+							const rows = [];
+							while (i + 1 < lines.length) {
+								const nextLine = lines[i + 1].trim();
+								if (!nextLine || !nextLine.includes('|')) break;
+								rows.push(splitTableCells(nextLine));
+								i += 1;
+							}
+							const thead = `<thead><tr>${headers.map((h) => `<th>${renderInline(h)}</th>`).join('')}</tr></thead>`;
+							const tbody = rows.length
+								? `<tbody>${rows
+										.map((row) => {
+											const cols = headers.map((_, idx) => `<td>${renderInline(row[idx] || '')}</td>`).join('');
+											return `<tr>${cols}</tr>`;
+										})
+										.join('')}</tbody>`
+								: '';
+							out.push(`<div class="preview-table-wrap"><table>${thead}${tbody}</table></div>`);
+						} else if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
+							closeList();
+							out.push('<hr />');
+						} else if (trimmed.startsWith('### ')) {
 							closeList();
 							out.push(`<h3>${renderInline(trimmed.slice(4))}</h3>`);
 						} else if (trimmed.startsWith('## ')) {
@@ -955,11 +1217,19 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 							closeList();
 							out.push(`<blockquote>${renderInline(trimmed.slice(2))}</blockquote>`);
 						} else if (/^[-*]\s+/.test(trimmed)) {
-							if (!inList) {
+							if (listTag !== 'ul') {
+								closeList();
 								out.push('<ul>');
-								inList = true;
+								listTag = 'ul';
 							}
 							out.push(`<li>${renderInline(trimmed.replace(/^[-*]\s+/, ''))}</li>`);
+						} else if (/^\d+\.\s+/.test(trimmed)) {
+							if (listTag !== 'ol') {
+								closeList();
+								out.push('<ol>');
+								listTag = 'ol';
+							}
+							out.push(`<li>${renderInline(trimmed.replace(/^\d+\.\s+/, ''))}</li>`);
 						} else {
 							closeList();
 							out.push(`<p>${renderInline(trimmed)}</p>`);
@@ -1000,6 +1270,7 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 					const coverFileEl = document.getElementById('abn-cover-file');
 					const coverClearBtn = document.getElementById('abn-cover-clear');
 					const bodyEl = document.getElementById('abn-body');
+					const templateToolbar = document.getElementById('abn-template-toolbar');
 					const saveStatusEl = document.getElementById('anomaly-save-status');
 					const feedbackEl = document.getElementById('abn-feedback');
 					const submitBtn = document.getElementById('abn-submit-issue');
@@ -1042,6 +1313,34 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 					const DRAFT_KEY_LOCAL = DRAFT_KEY;
 					const occupiedMap = new Map();
 					let serialManuallyEdited = false;
+					let activeTemplateKey = '';
+					let lastAppliedTemplateText = '';
+
+					const syncTemplateButtons = () => {
+						if (!templateToolbar) return;
+						templateToolbar.querySelectorAll('[data-template]').forEach((btn) => {
+							const key = btn.getAttribute('data-template') || '';
+							btn.classList.toggle('is-active', Boolean(activeTemplateKey) && key === activeTemplateKey);
+						});
+					};
+
+					const isBodyUnmodifiedTemplate = () => {
+						if (!(bodyEl instanceof HTMLTextAreaElement)) return true;
+						const current = bodyEl.value.trim();
+						if (!current) return true;
+						if (lastAppliedTemplateText && current === lastAppliedTemplateText.trim()) return true;
+						const ctx = readData();
+						return Object.keys(TEMPLATE_LABELS).some((k) => current === buildBodyTemplate(k, ctx).trim());
+					};
+
+					const refreshTemplateCodeIfPristine = () => {
+						if (!activeTemplateKey || !(bodyEl instanceof HTMLTextAreaElement)) return;
+						if (lastAppliedTemplateText && bodyEl.value.trim() === lastAppliedTemplateText.trim()) {
+							const nextText = buildBodyTemplate(activeTemplateKey, readData());
+							bodyEl.value = nextText;
+							lastAppliedTemplateText = nextText;
+						}
+					};
 
 					const loadArchivedOccupied = () => {
 						const el = document.getElementById('schema-occupied-codes');
@@ -1260,6 +1559,21 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 						} else {
 							serialManuallyEdited = true;
 						}
+
+						if (!restored && bodyEl instanceof HTMLTextAreaElement && !bodyEl.value.trim()) {
+							const initialText = buildBodyTemplate('standard', readData());
+							bodyEl.value = initialText;
+							activeTemplateKey = 'standard';
+							lastAppliedTemplateText = initialText;
+							syncTemplateButtons();
+						} else if (bodyEl instanceof HTMLTextAreaElement) {
+							const current = bodyEl.value.trim();
+							const ctx = readData();
+							const matched = Object.keys(TEMPLATE_LABELS).find((k) => current === buildBodyTemplate(k, ctx).trim());
+							activeTemplateKey = matched || '';
+							lastAppliedTemplateText = matched ? bodyEl.value : '';
+							syncTemplateButtons();
+						}
 					};
 
 					const showFeedback = (msg) => {
@@ -1282,9 +1596,42 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 								serialManuallyEdited = false;
 							}
 						}
+						if (e && (e.target === formEl || e.target === serialEl)) {
+							refreshTemplateCodeIfPristine();
+						}
+						if (e && e.target === bodyEl && bodyEl instanceof HTMLTextAreaElement) {
+							if (activeTemplateKey && bodyEl.value.trim() !== lastAppliedTemplateText.trim()) {
+								activeTemplateKey = '';
+								lastAppliedTemplateText = '';
+								syncTemplateButtons();
+							}
+						}
 						updatePreview();
 						saveDraft();
 						if (feedbackEl) feedbackEl.hidden = true;
+					};
+
+					const onTemplateClick = (e) => {
+						if (!(e.target instanceof Element) || !(bodyEl instanceof HTMLTextAreaElement)) return;
+						const btn = e.target.closest('[data-template]');
+						if (!btn) return;
+						const key = btn.getAttribute('data-template') || 'standard';
+						if (!Object.prototype.hasOwnProperty.call(TEMPLATE_LABELS, key)) return;
+						if (!isBodyUnmodifiedTemplate()) {
+							const ok = window.confirm(
+								`当前正文已有自定义编辑，载入「${TEMPLATE_LABELS[key]}」模板将覆盖现有正文，是否继续？`,
+							);
+							if (!ok) return;
+						}
+						const d = readData();
+						const tpl = buildBodyTemplate(key, d);
+						bodyEl.value = tpl;
+						activeTemplateKey = key;
+						lastAppliedTemplateText = tpl;
+						syncTemplateButtons();
+						updatePreview();
+						saveDraft();
+						showFeedback(`已载入「${TEMPLATE_LABELS[key]}」模板（已自动带入编号 ${d.code} 拆解）。`);
 					};
 
 					const onRandom = () => {
@@ -1298,6 +1645,7 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 						const candidates = free.length > 1 ? free.filter((s) => s !== d.serial) : free;
 						serialEl.value = candidates[Math.floor(Math.random() * candidates.length)];
 						serialManuallyEdited = true;
+						refreshTemplateCodeIfPristine();
 						updatePreview();
 						saveDraft();
 						if (feedbackEl) feedbackEl.hidden = true;
@@ -1308,6 +1656,7 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 						const d = readData();
 						serialEl.value = findFirstFreeSerial(d.origin, d.form);
 						serialManuallyEdited = false;
+						refreshTemplateCodeIfPristine();
 						updatePreview();
 						saveDraft();
 						if (feedbackEl) feedbackEl.hidden = true;
@@ -1347,6 +1696,9 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 						if (coverUrlEl instanceof HTMLInputElement) coverUrlEl.value = '';
 						revokeLocalCover();
 						if (bodyEl instanceof HTMLTextAreaElement) bodyEl.value = '';
+						activeTemplateKey = '';
+						lastAppliedTemplateText = '';
+						syncTemplateButtons();
 						try {
 							localStorage.removeItem(DRAFT_KEY_LOCAL);
 						} catch {
@@ -1386,10 +1738,21 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 						const fullBody = `请博主审核后将下方 Markdown 保存至 \`src/content/anomalies/\` 目录：\n\n\`\`\`markdown\n${md}\`\`\`${coverHint}`;
 						const encodedUrl = `${ISSUE_BASE}?labels=anomaly&title=${encodeURIComponent(title)}&body=${encodeURIComponent(fullBody)}`;
 						if (encodedUrl.length > 6500) {
-							const shortBody = `档案内容较长，请先在录入台点击「复制 Markdown」按钮，再粘贴到此处替换本行：\n\n（待粘贴 ${d.code} · ${d.name} 的完整 Markdown）`;
-							showFeedback('正文较长，已提示短模板；请先点击「复制 Markdown」再粘贴到 GitHub Issue 中。');
+							const shortBody = `档案内容较长，请直接 Ctrl+V 粘贴已自动复制的完整 Markdown（或返回录入台点击「复制 Markdown」）替换本行：\n\n（待粘贴 ${d.code} · ${d.name} 的完整 Markdown）${coverHint}`;
 							const shortUrl = `${ISSUE_BASE}?labels=anomaly&title=${encodeURIComponent(title)}&body=${encodeURIComponent(shortBody)}`;
 							window.open(shortUrl, '_blank', 'noopener,noreferrer');
+							if (navigator.clipboard && navigator.clipboard.writeText) {
+								navigator.clipboard
+									.writeText(md)
+									.then(() => {
+										showFeedback('正文较长，已自动复制完整 Markdown 到剪贴板，请在打开的 GitHub Issue 中直接 Ctrl+V 粘贴。');
+									})
+									.catch(() => {
+										showFeedback('正文较长，已打开短模板 Issue；请先点击「复制 Markdown」再粘贴到 GitHub Issue 中。');
+									});
+							} else {
+								showFeedback('正文较长，已打开短模板 Issue；请先点击「复制 Markdown」再粘贴到 GitHub Issue 中。');
+							}
 							return;
 						}
 						showFeedback('已在新标签打开预填好的 GitHub Issue，点击 Submit new issue 即可提交审核！');
@@ -1409,6 +1772,7 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 						const d = readData();
 						if (!serialManuallyEdited && occupiedMap.has(d.code.toUpperCase()) && serialEl instanceof HTMLInputElement) {
 							serialEl.value = findFirstFreeSerial(d.origin, d.form);
+							refreshTemplateCodeIfPristine();
 						}
 						updatePreview();
 					};
@@ -1498,6 +1862,7 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 					if (previewCoverImg) previewCoverImg.addEventListener('error', onCoverImgError);
 					if (randomBtn) randomBtn.addEventListener('click', onRandom);
 					if (nextFreeBtn) nextFreeBtn.addEventListener('click', onNextFree);
+					if (templateToolbar) templateToolbar.addEventListener('click', onTemplateClick);
 					if (copyBtn) copyBtn.addEventListener('click', onCopy);
 					if (clearBtn) clearBtn.addEventListener('click', onClear);
 					if (submitBtn) submitBtn.addEventListener('click', onSubmit);
@@ -1514,6 +1879,7 @@ const RISK_LEVELS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'] as const;
 						if (previewCoverImg) previewCoverImg.removeEventListener('error', onCoverImgError);
 						if (randomBtn) randomBtn.removeEventListener('click', onRandom);
 						if (nextFreeBtn) nextFreeBtn.removeEventListener('click', onNextFree);
+						if (templateToolbar) templateToolbar.removeEventListener('click', onTemplateClick);
 						if (copyBtn) copyBtn.removeEventListener('click', onCopy);
 						if (clearBtn) clearBtn.removeEventListener('click', onClear);
 						if (submitBtn) submitBtn.removeEventListener('click', onSubmit);
