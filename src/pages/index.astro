@@ -33,6 +33,18 @@ const allProjects = (await getCollection('projects')).sort(
 		Number(Boolean(b.data.pinned)) - Number(Boolean(a.data.pinned)) ||
 		b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
 );
+const allAnomalies = (await getCollection('anomalies')).sort(
+	(a, b) =>
+		Number(Boolean(b.data.pinned)) - Number(Boolean(a.data.pinned)) ||
+		b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
+const anomalyRiskToKind: Record<string, string> = {
+	ZAYIN: 'respite',
+	TETH: 'normal',
+	HE: 'elite',
+	WAW: 'temptation',
+	ALEPH: 'boss',
+};
 const recentPosts = allPosts.slice(0, 3);
 const uniqueTagCount = new Set(allPosts.flatMap((post) => post.data.tags)).size;
 const latestPostDate = allPosts[0]?.data.pubDate ?? new Date();
@@ -71,6 +83,16 @@ const packPool: PackPoolItem[] = [
 		kind: project.data.status === 'ACTIVE' ? 'respite' : 'elite',
 		meta: project.data.status,
 		tags: project.data.stack.slice(0, 3),
+	})),
+	...allAnomalies.map((anomaly) => ({
+		id: `anomaly:${anomaly.id}`,
+		title: anomaly.data.name,
+		description: anomaly.data.quote ? `“${anomaly.data.quote}”` : anomaly.data.summary,
+		url: `/thoughts/anomalies/${anomaly.id}/`,
+		badge: `ANOMALY · ${anomaly.data.riskLevel}`,
+		kind: anomalyRiskToKind[anomaly.data.riskLevel] ?? 'normal',
+		meta: anomaly.data.code,
+		tags: [anomaly.data.riskLevel, anomaly.data.observer].filter(Boolean),
 	})),
 	{
 		id: 'lab:boil',
