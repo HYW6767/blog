@@ -57,6 +57,7 @@ interface PackPoolItem {
 	badge: string;
 	kind: string;
 	meta: string;
+	riskLevel?: string;
 	tags: string[];
 }
 
@@ -89,10 +90,11 @@ const packPool: PackPoolItem[] = [
 		title: anomaly.data.name,
 		description: anomaly.data.quote ? `“${anomaly.data.quote}”` : anomaly.data.summary,
 		url: `/thoughts/anomalies/${anomaly.id}/`,
-		badge: `ANOMALY · ${anomaly.data.riskLevel}`,
+		badge: anomaly.data.code,
 		kind: anomalyRiskToKind[anomaly.data.riskLevel] ?? 'normal',
-		meta: anomaly.data.code,
-		tags: [anomaly.data.riskLevel, anomaly.data.observer].filter(Boolean),
+		meta: anomaly.data.riskLevel,
+		riskLevel: anomaly.data.riskLevel,
+		tags: ['异想档案', anomaly.data.observer].filter(Boolean),
 	})),
 	{
 		id: 'lab:boil',
@@ -1439,6 +1441,12 @@ const RELICS: Array<{
 				color: var(--ink-muted);
 				white-space: nowrap;
 			}
+			.draft-slots :global(.draft-pack-risk) {
+				font-size: 0.62rem;
+				padding: 0.04rem 0.4rem;
+				line-height: 1.35;
+				white-space: nowrap;
+			}
 			.draft-slots :global(.draft-pack-body) {
 				flex: 1;
 				display: flex;
@@ -2270,6 +2278,9 @@ const RELICS: Array<{
 						.join('');
 					const slotNum = String(idx + 1).padStart(2, '0');
 					const kindVal = escapeHtml(item.kind || 'normal');
+					const metaHtml = item.riskLevel
+						? `<span class="risk-badge draft-pack-risk" data-risk="${escapeHtml(item.riskLevel)}">${escapeHtml(item.meta)}</span>`
+						: `<span class="draft-pack-meta">${escapeHtml(item.meta)}</span>`;
 					return `
 						<a class="schema-panel pack-card draft-pack-card" href="${escapeHtml(item.url)}" data-kind="${kindVal}" style="--slot-i: ${idx}">
 							<div class="pack-ink-sides" aria-hidden="true"></div>
@@ -2280,7 +2291,7 @@ const RELICS: Array<{
 									<span class="draft-pack-num">#${slotNum}</span>
 									<span class="draft-pack-badge">${escapeHtml(item.badge)}</span>
 								</span>
-								<span class="draft-pack-meta">${escapeHtml(item.meta)}</span>
+								${metaHtml}
 							</div>
 							<div class="draft-pack-body">
 								<h3 class="draft-pack-title">${escapeHtml(item.title)}</h3>
